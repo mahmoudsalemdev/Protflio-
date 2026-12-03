@@ -30,22 +30,16 @@ jobs:
     name: Deploy to mahmoudsalem.dev
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Self-hosted runner on the server (user portfolio-runner). Its only sudo
+    # right is /usr/local/bin/deploy-portfolio, which pulls origin/main,
+    # builds and restarts portfolio.service.
+    runs-on: [self-hosted, portfolio-deploy]
     environment:
       name: production
       url: https://mahmoudsalem.dev
     steps:
       - name: Run deploy on the server
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # The server's authorized_keys pins this key to the deploy script only.
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes ubuntu@130.61.19.180
+        run: sudo -n /usr/local/bin/deploy-portfolio
 
       - name: Check the live site
         run: |
