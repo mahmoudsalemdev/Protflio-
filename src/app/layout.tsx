@@ -1,36 +1,11 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Newsreader } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const serif = Newsreader({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  style: ["normal", "italic"],
   display: "swap",
-  variable: "--font-serif",
-});
-
-const sans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  variable: "--font-plex-sans",
-});
-
-const arabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500"],
-  display: "swap",
-  variable: "--font-plex-arabic",
-  // Only covers Arabic code points; Latin text must fall through to Plex Sans.
-  adjustFontFallback: false,
-  fallback: [],
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-  variable: "--font-plex-mono",
+  variable: "--font-jetbrains-mono",
 });
 
 export const metadata: Metadata = {
@@ -41,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable} ${arabic.variable} ${mono.variable}`}>
+    <html lang="en" className={jetbrainsMono.variable}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );
