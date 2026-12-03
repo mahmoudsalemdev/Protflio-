@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
+import { WorkGallery } from "@/components/WorkGallery";
 import { readContent } from "@/lib/content-store";
 import type { IconName } from "@/lib/content-types";
 
@@ -112,34 +113,7 @@ export default async function Portfolio() {
           </div>
         </section>
 
-        <section id="projects" className="shell section" aria-labelledby="projects-title">
-          <h2 id="projects-title" data-reveal="fade-up">{projects.heading}</h2>
-          <div className="project-grid">
-            {projects.items.map(({ title, category, stack, description, href, theme }, index) => (
-              <article
-                className="project"
-                data-theme={theme}
-                key={`${title}-${index}`}
-                data-reveal="fade-up"
-                style={entranceDelay(200 + index * 100)}
-              >
-                <div className="project-heading">
-                  <div>
-                    <p className="project-category">{category}</p>
-                    <h3>{title}</h3>
-                  </div>
-                  {href && (
-                    <a className="project-link" href={href} aria-label={`Open ${title}`}>
-                      <ArrowUpRight size={21} aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-                <p>{description}</p>
-                {stack && <p className="stack">{stack}</p>}
-              </article>
-            ))}
-          </div>
-        </section>
+        <WorkGallery heading={projects.heading} items={projects.items} />
 
         <section id="experience" className="shell section" aria-labelledby="experience-title">
           <h2 id="experience-title" data-reveal="fade-up">{experience.heading}</h2>

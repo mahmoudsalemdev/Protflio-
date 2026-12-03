@@ -480,6 +480,7 @@ export default function AdminDashboard({ initialContent }: { initialContent: Sit
                 { key: "stack", label: "Stack" },
                 { key: "description", label: "Description", multiline: true },
                 { key: "href", label: "Link" },
+                { key: "image", label: "Cover image (e.g. /work/masaq.jpg)" },
                 { key: "theme", label: "Theme", options: themeOptions },
               ]}
               empty={{
@@ -489,6 +490,7 @@ export default function AdminDashboard({ initialContent }: { initialContent: Sit
                 description: "",
                 href: "",
                 theme: "blue",
+                image: "",
               }}
               labelFor={(item) => item.title}
               addLabel="Add project"
