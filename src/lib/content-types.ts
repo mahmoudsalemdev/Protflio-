@@ -13,6 +13,8 @@ export type ProjectItem = {
   description: string;
   href: string;
   theme: ThemeName;
+  /** Cover image path, e.g. /work/masaq.jpg. Empty shows a typographic card. */
+  image: string;
 };
 export type ExperienceItem = {
   organization: string;
@@ -149,6 +151,7 @@ export const defaultContent: SiteContent = {
         description:
           "A mobile-first PWA for running a small pharmacy: categorized inventory, sales that keep a price snapshot per line, customer accounts, and Arabic search that matches across spelling variants like أ/ا and ة/ه.",
         href: "https://github.com/mahmoudsalemdev/pharmacy-frontend",
+        image: "/work/pharmacy.jpg",
         theme: "teal",
       },
       {
@@ -158,6 +161,7 @@ export const defaultContent: SiteContent = {
         description:
           "An Arabic RTL platform for exploring courses and learning resources, with verified accounts, saved resources, and admin-managed content backed by a Node.js API.",
         href: "https://github.com/MahmoudSalem322/masaq",
+        image: "/work/masaq.jpg",
         theme: "sand",
       },
       {
@@ -167,6 +171,7 @@ export const defaultContent: SiteContent = {
         description:
           "A showcase for a modular platform covering operations, employees, tasks, and reporting.",
         href: "https://masartesting.vercel.app/",
+        image: "/work/masar.jpg",
         theme: "blue",
       },
       {
@@ -176,6 +181,7 @@ export const defaultContent: SiteContent = {
         description:
           "Frontend development for a workspace with projects, tasks, clients, invoices, chat, and video meetings.",
         href: "https://www.workflownets.com/",
+        image: "/work/workflow.jpg",
         theme: "violet",
       },
       {
@@ -185,6 +191,7 @@ export const defaultContent: SiteContent = {
         description:
           "A platform connecting patients with healthcare providers for appointments, medicine requests, donations, and prescriptions.",
         href: "https://github.com/MahmoudSalem322/Shifa-v1",
+        image: "/work/shifa.jpg",
         theme: "teal",
       },
       {
@@ -194,6 +201,7 @@ export const defaultContent: SiteContent = {
         description:
           "An offline-first learning workspace for web and Android with courses, Markdown notes, reminders, and progress tracking in Arabic and English.",
         href: "https://github.com/MahmoudSalem322/personal_learning_os",
+        image: "/work/qabas.jpg",
         theme: "blue",
       },
       {
@@ -203,6 +211,7 @@ export const defaultContent: SiteContent = {
         description:
           "An Arabic offline-first app for Quran reading, tafsir, adhkar, prayer times, qibla, and reminders.",
         href: "https://github.com/MahmoudSalem322/hadeel-app",
+        image: "/work/islamic-companion.jpg",
         theme: "teal",
       },
     ],
@@ -317,6 +326,10 @@ function serviceItems(value: unknown, fallback: ServiceItem[]): ServiceItem[] {
     : fallback;
 }
 
+function defaultImageFor(title: string): string {
+  return defaultContent.projects.items.find((item) => item.title === title)?.image ?? "";
+}
+
 function projectItems(value: unknown, fallback: ProjectItem[]): ProjectItem[] {
   const list = asArray(value).map(asRecord);
   return list.length > 0
@@ -327,6 +340,7 @@ function projectItems(value: unknown, fallback: ProjectItem[]): ProjectItem[] {
         description: str(item.description, fallback[index]?.description ?? ""),
         href: str(item.href, fallback[index]?.href ?? ""),
         theme: theme(item.theme, fallback[index]?.theme ?? "blue"),
+        image: str(item.image, defaultImageFor(str(item.title))),
       }))
     : fallback;
 }
