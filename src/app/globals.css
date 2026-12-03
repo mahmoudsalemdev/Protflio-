@@ -79,17 +79,21 @@ body { margin: 0; }
   background: radial-gradient(ellipse at 75% 35%, #292720 0, transparent 55%), var(--surface);
 }
 .hero-inner {
-  min-height: min(690px, calc(100svh - 74px));
+  min-height: calc(100svh - 74px);
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: clamp(32px, 7vw, 105px);
-  padding-block: clamp(62px, 8vw, 118px);
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(48px, 6vw, 90px);
 }
+.hero-inner .hero-description { margin-inline: auto; max-width: 460px; }
+.hero-inner .hero-actions { justify-content: center; }
 .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
 .hero h1 {
-  margin-block: 20px 24px;
-  font-size: clamp(3.85rem, 9.1vw, 8rem);
+  margin-block: 20px 28px;
+  /* "Mahmoud" is ~3.64em wide in this font: size it to span the content column */
+  font-size: min(calc((100vw - 48px) / 3.75), 298px);
   font-weight: 750;
   letter-spacing: -.08em;
   line-height: .91;
@@ -101,8 +105,6 @@ body { margin: 0; }
 .button, .text-link { display: inline-flex; align-items: center; gap: 10px; font-size: .94rem; font-weight: 700; }
 .button { min-height: 49px; padding: 0 20px; background: var(--accent); color: #161411; border-radius: 4px; }
 .button:hover { background: #f6dfaa; }
-.portrait { position: relative; padding: 11px; border: 1px solid #62583f; border-radius: 6px; }
-.portrait img { display: block; width: 100%; height: auto; border-radius: 3px; }
 
 .section { padding-block: clamp(48px, 7vw, 90px); border-bottom: 1px solid var(--line); }
 .section h2, .contact h2 { font-size: clamp(2.3rem, 5vw, 4rem); font-weight: 700; line-height: 1.05; letter-spacing: -.055em; }
@@ -222,7 +224,6 @@ body { margin: 0; }
   .site-header nav { gap: 8px 15px; }
   .hero-inner, .about, .project-grid { grid-template-columns: 1fr; }
   .hero-inner { min-height: auto; }
-  .portrait { width: min(100%, 440px); }
 }
 
 /* Entrance choreography */
@@ -235,12 +236,6 @@ body { margin: 0; }
   --entry-delay: 0ms;
 }
 
-[data-entrance="portrait"] {
-  --entry-x: 64px;
-  --entry-y: 0px;
-  --entry-duration: 1000ms;
-  --entry-delay: 1000ms;
-}
 
 [data-reveal="zoom-in"] {
   --entry-y: 0px;

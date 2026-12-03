@@ -83,16 +83,6 @@ export default async function Portfolio() {
                 </a>
               </div>
             </div>
-            <div className="portrait" data-entrance="portrait">
-              <Image
-                src={site.portrait}
-                alt={site.portraitAlt}
-                width={1254}
-                height={1254}
-                sizes="(max-width: 700px) 90vw, (max-width: 1160px) 40vw, 450px"
-                preload
-              />
-            </div>
           </div>
         </section>
 
