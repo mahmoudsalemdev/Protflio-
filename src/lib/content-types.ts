@@ -143,6 +143,15 @@ export const defaultContent: SiteContent = {
     heading: "Selected work",
     items: [
       {
+        title: "Pharmacy",
+        category: "Pharmacy management",
+        stack: "Next.js · TypeScript · Express · PostgreSQL",
+        description:
+          "A mobile-first PWA for running a small pharmacy: categorized inventory, sales that keep a price snapshot per line, customer accounts, and Arabic search that matches across spelling variants like أ/ا and ة/ه.",
+        href: "https://github.com/mahmoudsalemdev/pharmacy-frontend",
+        theme: "teal",
+      },
+      {
         title: "Masaq",
         category: "Education platform",
         stack: "Next.js · TypeScript · Node.js · PostgreSQL",

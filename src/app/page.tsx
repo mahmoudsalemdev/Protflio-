@@ -1,31 +1,8 @@
-import { Fragment, type CSSProperties } from "react";
 import Image from "next/image";
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import {
-  ArrowDown,
-  ArrowUpRight,
-  Braces,
-  BriefcaseBusiness,
-  Code2,
-  Layers3,
-  Mail,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
-import { ScrollReveals } from "@/components/ScrollReveals";
+import { ArrowUpRight } from "lucide-react";
 import { readContent } from "@/lib/content-store";
-import type { IconName } from "@/lib/content-types";
-
-const iconMap: Record<IconName, LucideIcon> = {
-  Layers3,
-  Braces,
-  Sparkles,
-  Code2,
-  BriefcaseBusiness,
-  Mail,
-  ArrowUpRight,
-};
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -37,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function entranceDelay(milliseconds: number): CSSProperties {
-  return { "--entry-delay": `${milliseconds}ms` } as CSSProperties;
+function isExternal(href: string) {
+  return /^https?:\/\//.test(href);
 }
 
 export default async function Portfolio() {
@@ -46,15 +23,14 @@ export default async function Portfolio() {
   const { site, navigation, hero, about, services, projects, experience, contact } = await readContent();
 
   return (
-    <>
+    <div className="site">
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="wordmark" href="#home" aria-label={`${site.name} — back to top`}>
-            <span className="brand-mark" aria-hidden="true">
-              <Image src={site.brandMark} alt="" width={40} height={24} preload />
-            </span>
-            <span className="wordmark-text">{site.name}</span>
+
+      <header className="masthead">
+        <div className="shell masthead-inner">
+          <a className="masthead-name" href="#home" aria-label={`${site.name} — back to top`}>
+            <Image src={site.brandMark} alt="" width={28} height={17} preload />
+            <span>{site.name}</span>
           </a>
           <nav aria-label="Main navigation">
             {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
@@ -63,148 +39,135 @@ export default async function Portfolio() {
       </header>
 
       <main id="main">
-        <ScrollReveals />
-        <section id="home" className="hero" aria-labelledby="hero-title">
-          <div className="shell hero-inner">
-            <div>
-              <p className="eyebrow" data-entrance="" style={entranceDelay(200)}>{hero.eyebrow}</p>
-              <h1 id="hero-title" data-entrance="" style={entranceDelay(300)}>
-                {hero.titleLines.map((line, index) => (
-                  <Fragment key={`${line}-${index}`}>{index > 0 && <br />}{line}</Fragment>
-                ))}
-                <span>{hero.titleAccent}</span>
-              </h1>
-              <p className="hero-description" data-entrance="" style={entranceDelay(400)}>{hero.description}</p>
-              <div className="hero-actions" data-entrance="" style={entranceDelay(500)}>
-                <a className="button" href={hero.primaryHref}>{hero.primaryLabel} <ArrowDown size={18} aria-hidden="true" /></a>
-                <a className="text-link" href={hero.secondaryHref}>{hero.secondaryLabel} <ArrowUpRight size={17} aria-hidden="true" /></a>
-                <a id="cv" className="text-link" href={site.cvHref} target="_blank" rel="noopener">
-                  {hero.cvLabel} <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-            <div className="portrait" data-entrance="portrait">
-              <Image
-                src={site.portrait}
-                alt={site.portraitAlt}
-                width={1254}
-                height={1254}
-                sizes="(max-width: 700px) 90vw, (max-width: 1160px) 40vw, 450px"
-                preload
-              />
-            </div>
+        <section id="home" className="shell intro" aria-labelledby="hero-title">
+          <div className="intro-text">
+            <p className="kicker">{hero.eyebrow}</p>
+            <h1 id="hero-title">
+              {hero.titleLines.join(" ")}
+              <span className="mark">{hero.titleAccent}</span>
+            </h1>
+            <p className="intro-lede">{hero.description}</p>
+            <p className="intro-links">
+              <a href={hero.primaryHref}>{hero.primaryLabel}</a>
+              <a href={hero.secondaryHref}>{hero.secondaryLabel}</a>
+              <a id="cv" href={site.cvHref} target="_blank" rel="noopener">{hero.cvLabel} <small>PDF</small></a>
+            </p>
           </div>
+          <figure className="intro-photo">
+            <Image
+              src={site.portrait}
+              alt={site.portraitAlt}
+              width={1254}
+              height={1254}
+              sizes="(max-width: 760px) 70vw, 340px"
+              preload
+            />
+            <figcaption>{site.name}, {site.role.toLowerCase()}</figcaption>
+          </figure>
         </section>
 
-        <section id="about" className="shell section about" aria-labelledby="about-title">
-          <h2 id="about-title" data-reveal="fade-up">About me</h2>
-          <div data-reveal="zoom-in" style={entranceDelay(500)}>
+        <section id="about" className="shell block" aria-labelledby="about-title">
+          <h2 id="about-title" className="block-label">About</h2>
+          <div className="block-body prose">
             {about.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-            <ul className="tech-list" aria-label="Technologies">
-              {about.techList.map((tech) => <li key={tech}>{tech}</li>)}
-            </ul>
+            <p className="tools">
+              <span>Day to day:</span> {about.techList.join(", ")}.
+            </p>
           </div>
         </section>
 
-        <section id="services" className="shell section" aria-labelledby="services-title">
-          <h2 id="services-title" data-reveal="fade-up">{services.heading}</h2>
-          <div className="services-grid">
-            {services.items.map(({ icon, title, description }, index) => {
-              const Icon = iconMap[icon];
+        <section id="services" className="shell block" aria-labelledby="services-title">
+          <h2 id="services-title" className="block-label">{services.heading}</h2>
+          <dl className="block-body services">
+            {services.items.map(({ title, description }, index) => (
+              <div key={`${title}-${index}`}>
+                <dt>{title}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="projects" className="shell block" aria-labelledby="projects-title">
+          <h2 id="projects-title" className="block-label">
+            {projects.heading} <span className="count">{projects.items.length}</span>
+          </h2>
+          <ol className="block-body work">
+            {projects.items.map(({ title, category, stack, description, href, theme }, index) => {
+              const body = (
+                <>
+                  <div className="work-head">
+                    <h3>{title}</h3>
+                    <span className="work-category">{category}</span>
+                    {href && <ArrowUpRight className="work-arrow" size={18} aria-hidden="true" />}
+                  </div>
+                  <p className="work-desc">{description}</p>
+                  {stack && <p className="work-stack">{stack}</p>}
+                </>
+              );
               return (
-                <article className="service" key={`${title}-${index}`} data-reveal="zoom-out-up" style={entranceDelay(200 + index * 100)}>
-                  <Icon size={26} aria-hidden="true" />
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
+                <li key={`${title}-${index}`} data-theme={theme}>
+                  {href ? (
+                    <a
+                      className="work-item"
+                      href={href}
+                      {...(isExternal(href) ? { target: "_blank", rel: "noopener" } : {})}
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="work-item">{body}</div>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ol>
         </section>
 
-        <section id="projects" className="shell section" aria-labelledby="projects-title">
-          <h2 id="projects-title" data-reveal="fade-up">{projects.heading}</h2>
-          <div className="project-grid">
-            {projects.items.map(({ title, category, stack, description, href, theme }, index) => (
-              <article
-                className="project"
-                data-theme={theme}
-                key={`${title}-${index}`}
-                data-reveal="fade-up"
-                style={entranceDelay(200 + index * 100)}
-              >
-                <div className="project-heading">
-                  <div>
-                    <p className="project-category">{category}</p>
-                    <h3>{title}</h3>
-                  </div>
-                  {href && (
-                    <a className="project-link" href={href} aria-label={`Open ${title}`}>
-                      <ArrowUpRight size={21} aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-                <p>{description}</p>
-                {stack && <p className="stack">{stack}</p>}
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="experience" className="shell section" aria-labelledby="experience-title">
-          <h2 id="experience-title" data-reveal="fade-up">{experience.heading}</h2>
-          <ul className="experience-list">
+        <section id="experience" className="shell block" aria-labelledby="experience-title">
+          <h2 id="experience-title" className="block-label">{experience.heading}</h2>
+          <ul className="block-body jobs">
             {experience.items.map(({ role, organization, period, duration, summary, contribution }, index) => (
-              <li className="experience-entry" key={`${role}-${index}`} data-reveal="fade-up" style={entranceDelay(200 + index * 100)}>
-                <span className="experience-period">
+              <li key={`${role}-${index}`}>
+                <p className="job-when">
                   {period}
-                  {duration && <span className="experience-duration">{duration}</span>}
-                </span>
+                  {duration && <span> · {duration}</span>}
+                </p>
                 <div>
-                  <p className="experience-organization">{organization}</p>
                   <h3>{role}</h3>
-                  <p className="experience-detail">{summary}</p>
-                  <p className="experience-detail">{contribution}</p>
+                  <p className="job-org">{organization}</p>
+                  <p className="job-detail">{summary}</p>
+                  {contribution && <p className="job-detail">{contribution}</p>}
                 </div>
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="contact" className="contact" aria-labelledby="contact-title">
-          <div className="shell contact-inner">
-            <div className="contact-copy" data-reveal="fade-up">
-              <p className="eyebrow">{contact.eyebrow}</p>
-              <h2 id="contact-title">{contact.heading}<span>{contact.headingAccent}</span></h2>
-              <p className="contact-note">{contact.note}</p>
-            </div>
-            <div className="contact-actions" data-reveal="fade-up" style={entranceDelay(300)}>
-              <a className="contact-primary" href={`mailto:${contact.email}`}>
-                <span className="contact-primary-icon"><Mail size={21} aria-hidden="true" /></span>
-                <span className="contact-primary-text">
-                  <small>{contact.emailLabel}</small>
-                  <strong>{contact.email}</strong>
-                </span>
-                <ArrowUpRight size={20} aria-hidden="true" />
-              </a>
-              <div className="contact-socials">
-                {contact.socials.map(({ icon, label, href }, index) => {
-                  const Icon = iconMap[icon];
-                  return (
-                    <a className="social-link" href={href} key={`${label}-${index}`} target="_blank" rel="noopener">
-                      <Icon size={19} aria-hidden="true" />
-                      <span>{label}</span>
-                      <ArrowUpRight size={16} aria-hidden="true" />
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+        <section id="contact" className="shell sign-off" aria-labelledby="contact-title">
+          <p className="kicker">{contact.eyebrow}</p>
+          <h2 id="contact-title">
+            {contact.heading}<span className="mark">{contact.headingAccent}</span>
+          </h2>
+          <p className="sign-off-note">{contact.note}</p>
+          <p className="sign-off-email">
+            <span>{contact.emailLabel}</span>
+            <a href={`mailto:${contact.email}`}>{contact.email}</a>
+          </p>
+          <ul className="sign-off-links">
+            {contact.socials.map(({ label, href }, index) => (
+              <li key={`${label}-${index}`}>
+                <a href={href} target="_blank" rel="noopener">{label}</a>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
 
-      <footer className="shell site-footer">© {new Date().getFullYear()} {site.name}</footer>
-    </>
+      <footer className="shell colophon">
+        <span>© {new Date().getFullYear()} {site.name}</span>
+        <a href="#home">Back to top</a>
+      </footer>
+    </div>
   );
 }
