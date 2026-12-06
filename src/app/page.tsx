@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
+import { HeroStage } from "@/components/HeroStage";
 import { WorkGallery } from "@/components/WorkGallery";
 import { readContent } from "@/lib/content-store";
 import type { IconName } from "@/lib/content-types";
@@ -65,27 +66,28 @@ export default async function Portfolio() {
 
       <main id="main">
         <ScrollReveals />
-        <section id="home" className="hero" aria-labelledby="hero-title">
-          <div className="shell hero-inner">
-            <div>
-              <p className="eyebrow" data-entrance="" style={entranceDelay(200)}>{hero.eyebrow}</p>
-              <h1 id="hero-title" data-entrance="" style={entranceDelay(300)}>
-                {hero.titleLines.map((line, index) => (
-                  <Fragment key={`${line}-${index}`}>{index > 0 && <br />}{line}</Fragment>
-                ))}
-                <span>{hero.titleAccent}</span>
-              </h1>
-              <p className="hero-description" data-entrance="" style={entranceDelay(400)}>{hero.description}</p>
-              <div className="hero-actions" data-entrance="" style={entranceDelay(500)}>
-                <a className="button" href={hero.primaryHref}>{hero.primaryLabel} <ArrowDown size={18} aria-hidden="true" /></a>
-                <a className="text-link" href={hero.secondaryHref}>{hero.secondaryLabel} <ArrowUpRight size={17} aria-hidden="true" /></a>
-                <a id="cv" className="text-link" href={site.cvHref} target="_blank" rel="noopener">
-                  {hero.cvLabel} <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </div>
+        <HeroStage words={[...hero.titleLines.map((line) => line.toUpperCase()), site.role.toUpperCase(), "NEXT.JS · NODE.JS"]}>
+          <div className="hero-copy">
+            <span className="hero-logo" aria-hidden="true" data-entrance="" style={entranceDelay(100)}>
+              <Image src={site.brandMark} alt="" width={96} height={58} />
+            </span>
+            <p className="eyebrow" data-entrance="" style={entranceDelay(200)}>{hero.eyebrow}</p>
+            <h1 id="hero-title" data-entrance="" style={entranceDelay(300)}>
+              {hero.titleLines.map((line, index) => (
+                <Fragment key={`${line}-${index}`}>{index > 0 && <br />}{line}</Fragment>
+              ))}
+              <span>{hero.titleAccent}</span>
+            </h1>
+            <p className="hero-description" data-entrance="" style={entranceDelay(400)}>{hero.description}</p>
+            <div className="hero-actions" data-entrance="" style={entranceDelay(500)}>
+              <a className="button" href={hero.primaryHref}>{hero.primaryLabel} <ArrowDown size={18} aria-hidden="true" /></a>
+              <a className="text-link" href={hero.secondaryHref}>{hero.secondaryLabel} <ArrowUpRight size={17} aria-hidden="true" /></a>
+              <a id="cv" className="text-link" href={site.cvHref} target="_blank" rel="noopener">
+                {hero.cvLabel} <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
             </div>
           </div>
-        </section>
+        </HeroStage>
 
         <section id="about" className="shell section about" aria-labelledby="about-title">
           <h2 id="about-title" data-reveal="fade-up">About me</h2>
@@ -97,19 +99,25 @@ export default async function Portfolio() {
           </div>
         </section>
 
-        <section id="services" className="shell section" aria-labelledby="services-title">
-          <h2 id="services-title" data-reveal="fade-up">{services.heading}</h2>
-          <div className="services-grid">
-            {services.items.map(({ icon, title, description }, index) => {
-              const Icon = iconMap[icon];
-              return (
-                <article className="service" key={`${title}-${index}`} data-reveal="zoom-out-up" style={entranceDelay(200 + index * 100)}>
-                  <Icon size={26} aria-hidden="true" />
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
-              );
-            })}
+        <section id="services" className="services" aria-labelledby="services-title">
+          <div className="shell">
+            <div className="services-head" data-reveal="fade-up">
+              <p className="eyebrow">What I do</p>
+              <h2 id="services-title">{services.heading}<span>.</span></h2>
+            </div>
+            <ol className="services-list">
+              {services.items.map(({ icon, title, description }, index) => {
+                const Icon = iconMap[icon];
+                return (
+                  <li className="service-row" key={`${title}-${index}`} data-reveal="fade-up" style={entranceDelay(100 + index * 90)}>
+                    <span className="service-num">{String(index + 1).padStart(2, "0")}</span>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                    <span className="service-icon"><Icon size={26} aria-hidden="true" /></span>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </section>
 
