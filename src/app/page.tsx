@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
+import { ExperienceDeck } from "@/components/ExperienceDeck";
 import { GlassNav } from "@/components/GlassNav";
 import { HeroStage } from "@/components/HeroStage";import { WorkGallery } from "@/components/WorkGallery";
 import { readContent } from "@/lib/content-store";
@@ -130,25 +131,7 @@ export default async function Portfolio() {
           cta={{ label: `${contact.heading}${contact.headingAccent}`, href: "#contact" }}
         />
 
-        <section id="experience" className="shell section" aria-labelledby="experience-title">
-          <h2 id="experience-title" data-reveal="fade-up">{experience.heading}</h2>
-          <ul className="experience-list">
-            {experience.items.map(({ role, organization, period, duration, summary, contribution }, index) => (
-              <li className="experience-entry" key={`${role}-${index}`} data-reveal="fade-up" style={entranceDelay(200 + index * 100)}>
-                <span className="experience-period">
-                  {period}
-                  {duration && <span className="experience-duration">{duration}</span>}
-                </span>
-                <div>
-                  <p className="experience-organization">{organization}</p>
-                  <h3>{role}</h3>
-                  <p className="experience-detail">{summary}</p>
-                  <p className="experience-detail">{contribution}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ExperienceDeck heading={experience.heading} items={experience.items} />
 
         <section id="contact" className="contact" aria-labelledby="contact-title">
           <div className="shell contact-inner">
