@@ -14,8 +14,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
-import { HeroStage } from "@/components/HeroStage";
-import { WorkGallery } from "@/components/WorkGallery";
+import { GlassNav } from "@/components/GlassNav";
+import { HeroStage } from "@/components/HeroStage";import { WorkGallery } from "@/components/WorkGallery";
 import { readContent } from "@/lib/content-store";
 import type { IconName } from "@/lib/content-types";
 
@@ -43,6 +43,17 @@ function entranceDelay(milliseconds: number): CSSProperties {
   return { "--entry-delay": `${milliseconds}ms` } as CSSProperties;
 }
 
+/** Splits text into word and letter spans so the hero intro can write it letter by letter. */
+function Letters({ text }: { text: string }) {
+  return text.split(/(\s+)/).map((word, wordIndex) =>
+    /^\s*$/.test(word) ? word : (
+      <span className="wd" key={wordIndex}>
+        {Array.from(word, (char, charIndex) => <span className="ch" key={charIndex}>{char}</span>)}
+      </span>
+    ),
+  );
+}
+
 export default async function Portfolio() {
   await connection();
   const { site, navigation, hero, about, services, projects, experience, contact } = await readContent();
@@ -50,40 +61,32 @@ export default async function Portfolio() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="wordmark" href="#home" aria-label={`${site.name} — back to top`}>
-            <span className="brand-mark" aria-hidden="true">
-              <Image src={site.brandMark} alt="" width={40} height={24} preload />
-            </span>
-            <span className="wordmark-text">{site.name}</span>
-          </a>
-          <nav aria-label="Main navigation">
-            {navigation.map(({ label, href }) => <a key={href} href={href}>{label}</a>)}
-          </nav>
-        </div>
-      </header>
+      <GlassNav name={site.name} brandMark={site.brandMark} links={navigation} />
 
       <main id="main">
         <ScrollReveals />
         <HeroStage words={[...hero.titleLines.map((line) => line.toUpperCase()), site.role.toUpperCase(), "NEXT.JS · NODE.JS"]}>
           <div className="hero-copy">
-            <span className="hero-logo" aria-hidden="true" data-entrance="" style={entranceDelay(100)}>
+            <span className="hero-logo intro-late" aria-hidden="true">
               <Image src={site.brandMark} alt="" width={96} height={58} />
             </span>
-            <p className="eyebrow" data-entrance="" style={entranceDelay(200)}>{hero.eyebrow}</p>
-            <h1 id="hero-title" data-entrance="" style={entranceDelay(300)}>
+            <h1 id="hero-title" data-intro-part="name">
               {hero.titleLines.map((line, index) => (
                 <Fragment key={`${line}-${index}`}>{index > 0 && <br />}{line}</Fragment>
               ))}
               <span>{hero.titleAccent}</span>
             </h1>
-            <p className="hero-description" data-entrance="" style={entranceDelay(400)}>{hero.description}</p>
-            <div className="hero-actions" data-entrance="" style={entranceDelay(500)}>
-              <a className="button" href={hero.primaryHref}>{hero.primaryLabel} <ArrowDown size={18} aria-hidden="true" /></a>
-              <a className="text-link" href={hero.secondaryHref}>{hero.secondaryLabel} <ArrowUpRight size={17} aria-hidden="true" /></a>
+            <p className="hero-role" data-intro-part="line"><Letters text={hero.eyebrow} /></p>
+            <p className="hero-description" data-intro-part="line"><Letters text={hero.description} /></p>
+            <div className="hero-actions" data-intro-part="row">
+              <a className="button" href={hero.primaryHref}>
+                <span><Letters text={hero.primaryLabel} /></span> <ArrowDown size={18} aria-hidden="true" />
+              </a>
+              <a className="text-link" href={hero.secondaryHref}>
+                <span><Letters text={hero.secondaryLabel} /></span> <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
               <a id="cv" className="text-link" href={site.cvHref} target="_blank" rel="noopener">
-                {hero.cvLabel} <ArrowUpRight size={17} aria-hidden="true" />
+                <span><Letters text={hero.cvLabel} /></span> <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -121,7 +124,11 @@ export default async function Portfolio() {
           </div>
         </section>
 
-        <WorkGallery heading={projects.heading} items={projects.items} />
+        <WorkGallery
+          heading={projects.heading}
+          items={projects.items}
+          cta={{ label: `${contact.heading}${contact.headingAccent}`, href: "#contact" }}
+        />
 
         <section id="experience" className="shell section" aria-labelledby="experience-title">
           <h2 id="experience-title" data-reveal="fade-up">{experience.heading}</h2>

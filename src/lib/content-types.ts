@@ -145,6 +145,16 @@ export const defaultContent: SiteContent = {
     heading: "Selected work",
     items: [
       {
+        title: "Unsur",
+        category: "Interactive periodic table",
+        stack: "Next.js · TypeScript · Express · PostgreSQL",
+        description:
+          "All 118 elements in Arabic and English, with search, temperature and trend views, element compare, a molar mass calculator, a discovery timeline, and a quiz.",
+        href: "https://unsur.mahmoudsalem.dev",
+        image: "/work/unsur.jpg",
+        theme: "blue",
+      },
+      {
         title: "Pharmacy",
         category: "Pharmacy management",
         stack: "Next.js · TypeScript · Express · PostgreSQL",
