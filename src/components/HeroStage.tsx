@@ -539,7 +539,6 @@ export function HeroStage({ words, children }: Props) {
         {children}
       </motion.div>
       <canvas ref={canvasRef} className="hero-thread" aria-hidden="true" />
-      <div className="hero-scroll intro-late" aria-hidden="true"><span /></div>
     </section>
   );
 }

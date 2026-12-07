@@ -20,7 +20,7 @@ type Optics = {
 };
 
 /* Optics measured against Apple-style references (liquidglass.dev navbar tuning). */
-const BAR: Optics = { refraction: 42, bezel: 0.9, curvature: 4, ior: 1.5, chroma: 0.15, frost: 0, specular: 0.5, rimWidth: 2, lightAngle: -120 };
+const BAR: Optics = { refraction: 42, bezel: 0.9, curvature: 4, ior: 1.5, chroma: 0.15, frost: 5, specular: 0.5, rimWidth: 2, lightAngle: -120 };
 const LENS: Optics = { refraction: 8, bezel: 0.6, curvature: 3, ior: 1.5, chroma: 0, frost: 0, specular: 0.7, rimWidth: 1.5, lightAngle: -120 };
 
 const STIFFNESS = 380;
