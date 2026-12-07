@@ -219,6 +219,12 @@ body { margin: 0; }
 .hero-actions svg { transition: opacity .6s ease; }
 .hero[data-intro="run"] .hero-actions:not([data-filled]) .button { background: transparent; color: var(--accent); box-shadow: 0 10px 40px transparent; }
 .hero[data-intro="run"] .hero-actions:not([data-filled]) svg { opacity: 0; }
+/* Entering the writing state must hide these at once: fading them out from their final look
+   would flash the name and the button before the pen starts. They still fade in later. */
+.hero[data-intro="run"] h1,
+.hero[data-intro="run"] h1 span,
+.hero[data-intro="run"] .hero-actions:not([data-filled]) .button,
+.hero[data-intro="run"] .hero-actions:not([data-filled]) svg { transition: none; }
 .hero-description { max-width: 390px; color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.65; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 25px; margin-top: 31px; }
 .button, .text-link { display: inline-flex; align-items: center; gap: 10px; font-size: .94rem; font-weight: 700; }
