@@ -1,5 +1,4 @@
 import { Fragment, type CSSProperties } from "react";
-import Image from "next/image";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import {
@@ -14,9 +13,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
+import { BrandMark } from "@/components/BrandMark";
 import { ExperienceDeck } from "@/components/ExperienceDeck";
 import { GlassNav } from "@/components/GlassNav";
-import { HeroStage } from "@/components/HeroStage";import { WorkGallery } from "@/components/WorkGallery";
+import { HeroStage } from "@/components/HeroStage";
+import { WorkGallery } from "@/components/WorkGallery";
 import { readContent } from "@/lib/content-store";
 import type { IconName } from "@/lib/content-types";
 
@@ -68,8 +69,8 @@ export default async function Portfolio() {
         <ScrollReveals />
         <HeroStage words={[...hero.titleLines.map((line) => line.toUpperCase()), site.role.toUpperCase(), "NEXT.JS · NODE.JS"]}>
           <div className="hero-copy">
-            <span className="hero-logo intro-late" aria-hidden="true">
-              <Image src={site.brandMark} alt="" width={96} height={58} />
+            <span className="hero-logo" data-intro-part="logo" aria-hidden="true">
+              <BrandMark src={site.brandMark} />
             </span>
             <h1 id="hero-title" data-intro-part="name">
               {hero.titleLines.map((line, index) => (

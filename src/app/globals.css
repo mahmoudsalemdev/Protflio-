@@ -93,9 +93,12 @@ body { margin: 0; }
 }
 .header-inner > * { position: relative; z-index: 1; }
 .wordmark { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; white-space: nowrap; }
-.brand-mark { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #8a7952; border-radius: 50%; background: linear-gradient(145deg, #1e2027, #121419 70%); transition: border-color .18s, box-shadow .18s; }
+.brand-mark { display: grid; place-items: center; width: 46px; height: 46px; }
+.brand-mark:has(img) { border: 1px solid #8a7952; border-radius: 50%; background: linear-gradient(145deg, #1e2027, #121419 70%); }
 .brand-mark img { display: block; width: 30px; height: auto; filter: drop-shadow(0 0 6px rgb(233 203 134 / 30%)); }
-.wordmark:hover .brand-mark { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(233 203 134 / 12%); }
+.brand-symbol { display: block; width: 100%; height: 100%; }
+.brand-mark .brand-symbol { transition: filter .25s ease; }
+.wordmark:hover .brand-symbol { filter: drop-shadow(0 0 6px rgb(233 203 134 / 45%)); }
 .wordmark-text { font-size: .98rem; letter-spacing: -.01em; }
 .site-header nav, .nav-ink { display: flex; gap: 4px; font-size: .8rem; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; }
 .site-header nav { position: relative; color: var(--lg-on-glass-muted); }
@@ -150,11 +153,17 @@ body { margin: 0; }
 .hero-copy { display: grid; justify-items: center; }
 .hero-logo {
   display: grid; place-items: center; width: 92px; height: 92px; margin-bottom: 18px;
+  transition: opacity .4s ease;
+}
+.hero-logo:has(img) {
   border: 1px solid #8a7952; border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #23252c, #101217 75%);
   box-shadow: 0 0 60px rgb(233 203 134 / 22%), inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 .hero-logo img { width: 58px; height: auto; filter: drop-shadow(0 0 10px rgb(233 203 134 / 45%)); }
+.hero-logo .brand-backplate { transition: opacity .38s ease-out; }
+.hero-logo[data-logo-drawing] .brand-backplate,
+.hero[data-intro="run"] .hero-logo:has(img) { opacity: 0; }
 .hero-inner .hero-description { margin-inline: auto; max-width: 480px; }
 .hero-inner .hero-actions { justify-content: center; }
 .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }

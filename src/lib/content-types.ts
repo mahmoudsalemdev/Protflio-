@@ -1,3 +1,5 @@
+import { DEFAULT_BRAND_MARK } from "./brand-mark";
+
 export const iconOptions = ["Layers3", "Braces", "Sparkles", "Code2", "BriefcaseBusiness", "Mail", "ArrowUpRight"] as const;
 export type IconName = (typeof iconOptions)[number];
 
@@ -88,7 +90,7 @@ export const defaultContent: SiteContent = {
     canonical: "https://mahmoudsalem.dev/",
     email: "mahmoudsalem3321@gmail.com",
     cvHref: "/Mahmoud_Salem_CV.pdf",
-    brandMark: "/brand/ms-mark.png",
+    brandMark: DEFAULT_BRAND_MARK,
     portrait: "/mahmoud-salem.png",
     portraitAlt: "Mahmoud Salem",
   },

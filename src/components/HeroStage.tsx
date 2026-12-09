@@ -8,6 +8,7 @@ type Props = { words: string[]; children: ReactNode };
 type Point = { x: number; y: number };
 type Segment = { t0: number; t1: number; at: (u: number) => Point; fade?: boolean };
 type Glyph = { el: SVGTextElement; t0: number };
+type LogoStroke = { path: SVGPathElement; length: number; t0: number; t1: number };
 type Trace = { x: number; y: number; t: number };
 type Mote = { x: number; y: number; vx: number; vy: number; life: number; age: number; size: number };
 
@@ -15,6 +16,7 @@ const NS = "http://www.w3.org/2000/svg";
 const ACCENT = "#e9cb86";
 const INK = "#f5f3ec";
 const INTRO_SPEED = 1.15;
+const OUTLINE_LAG = 0.04;
 
 /* Runs while the HTML is parsed, before the first paint: it hides the hero copy
    so the intro can write it in. Without JavaScript or with reduced motion the
@@ -90,8 +92,8 @@ function pillPoint(box: Box, s: number): Point {
 }
 
 /**
- * Hero stage. On first load a golden pen writes the hero in reading order: it
- * traces every letter of the name (outline, then a soft fill), then glides
+ * Hero stage. On first load a golden pen traces the logo, writes every letter
+ * of the name (outline, then a soft fill), then glides
  * under the role and the description so their letters rise out of its line,
  * draws the main button, writes the links, and traces the navigation bar.
  * Afterwards the background words fade in and scrolling drifts them sideways.
@@ -121,12 +123,24 @@ export function HeroStage({ words, children }: Props) {
     let finished = false;
     let ink: SVGSVGElement | null = null;
     const touched: HTMLElement[] = [];
+    const logo = host.querySelector<HTMLElement>('[data-intro-part="logo"]');
+    const logoStrokes: LogoStroke[] = [];
+
+    function showLogo() {
+      logo?.removeAttribute("data-logo-drawing");
+      logoStrokes.forEach(({ path }) => {
+        path.style.removeProperty("stroke-dasharray");
+        path.style.removeProperty("stroke-dashoffset");
+      });
+      logoStrokes.length = 0;
+    }
 
     function finish() {
       if (finished) return;
       finished = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", finish);
+      showLogo();
       host.querySelector<HTMLElement>('[data-intro-part="row"]')?.setAttribute("data-filled", "");
       host.dataset.intro = "done";
       ctx.clearRect(0, 0, cvs.width, cvs.height);
@@ -218,10 +232,10 @@ export function HeroStage({ words, children }: Props) {
         clock += duration;
       };
       // Glide to a point, leaving along the current heading and arriving along `arrive`.
-      const glide = (to: Point, arrive: Point, speed: number, fadeOut = false) => {
+      const glide = (to: Point, arrive: Point, speed: number, fadeOut = false, minReach = 40) => {
         const from = pen;
         const distance = Math.hypot(to.x - from.x, to.y - from.y);
-        const reach = Math.max(40, distance * 0.45);
+        const reach = Math.max(minReach, distance * 0.45);
         const c1 = { x: from.x + heading.x * reach, y: from.y + heading.y * reach };
         const c2 = { x: to.x - arrive.x * reach, y: to.y - arrive.y * reach };
         add(Math.max(0.22, distance / speed), (u) => cubic(from, c1, c2, to, u), fadeOut);
@@ -242,6 +256,32 @@ export function HeroStage({ words, children }: Props) {
       };
       const stagger = Math.min(0.15, Math.max(0.1, 1.6 / letters.length));
       const draw = 0.95;
+
+      // Follow the exact paths displayed in the mark, in canvas coordinates.
+      logo?.querySelectorAll<SVGPathElement>("[data-brand-stroke]").forEach((path) => {
+        const matrix = path.getScreenCTM();
+        const length = path.getTotalLength();
+        if (!matrix || !length) return;
+        const pointAt = (distance: number): Point => {
+          const point = path.getPointAtLength(distance).matrixTransform(matrix);
+          return { x: point.x - hostRect.left, y: point.y - hostRect.top };
+        };
+        const direction = (from: Point, to: Point): Point => {
+          const magnitude = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+          return { x: (to.x - from.x) / magnitude, y: (to.y - from.y) / magnitude };
+        };
+        const first = pointAt(0);
+        glide(first, direction(first, pointAt(2)), sweepSpeed * 1.25, false, 8);
+        const t0 = clock;
+        add(Math.max(0.26, length / 520), (u) => pointAt(easeInOutSine(u) * length));
+        pen = pointAt(length);
+        heading = direction(pointAt(length - 2), pen);
+        path.style.strokeDasharray = String(length);
+        path.style.strokeDashoffset = String(length);
+        logoStrokes.push({ path, length, t0, t1: clock });
+      });
+      if (logoStrokes.length) logo?.setAttribute("data-logo-drawing", "");
+      const logoDone = clock + OUTLINE_LAG;
 
       // Name: a cursive loop over each letter while its outline is traced.
       const nameRows = groupRows(letters.map((letter, index) => ({ ...letter, index })));
@@ -339,7 +379,7 @@ export function HeroStage({ words, children }: Props) {
         glide({ x: Math.min(W + 40, pen.x + W * 0.25), y: Math.max(-40, pen.y - H * 0.3) }, { x: 0.8, y: -0.6 }, sweepSpeed * 1.3, true);
       }
       // Match the outline to the small lag of the smoothed pen tip.
-      const outlineLag = navTrace ? 0.04 : 0;
+      const outlineLag = navTrace ? OUTLINE_LAG : 0;
       const penDone = clock + outlineLag;
       const revealAt = Math.max(penDone, nameDone);
 
@@ -395,6 +435,14 @@ export function HeroStage({ words, children }: Props) {
         if (time >= revealAt && revealedAt === null) {
           revealedAt = now;
           host.dataset.intro = "done";
+        }
+
+        if (logoStrokes.length) {
+          if (time >= logoDone) showLogo();
+          else logoStrokes.forEach(({ path, length, t0, t1 }) => {
+            const progress = clamp01((time - OUTLINE_LAG - t0) / (t1 - t0));
+            path.style.strokeDashoffset = String(length * (1 - easeInOutSine(progress)));
+          });
         }
 
         // Letters of the name: outline first, then the fill settles in.
@@ -536,6 +584,7 @@ export function HeroStage({ words, children }: Props) {
       cancelled = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", finish);
+      showLogo();
       if (!finished && host.dataset.intro === "run") {
         // Unmounted mid-intro (e.g. a development double render): reset so it can replay.
         ink?.remove();

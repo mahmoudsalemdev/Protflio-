@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type Ref } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/components/BrandMark";
 import type { NavItem } from "@/lib/content-types";
 import { bendProfile } from "@/lib/liquid-glass";
 
@@ -357,7 +357,7 @@ export function GlassNav({ name, brandMark, links }: Props) {
       <div ref={glassRef} className="shell header-inner" data-intro-nav>
         <a className="wordmark" href="#home" aria-label={`${name} — back to top`}>
           <span className="brand-mark" aria-hidden="true">
-            <Image src={brandMark} alt="" width={40} height={24} preload />
+            <BrandMark src={brandMark} preload />
           </span>
           <span className="wordmark-text">{name}</span>
         </a>
