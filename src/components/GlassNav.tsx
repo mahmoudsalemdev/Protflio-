@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type Ref } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import Image from "next/image";
 import type { NavItem } from "@/lib/content-types";
-import { bendProfile, refractsBackdrop } from "@/lib/liquid-glass";
+import { bendProfile } from "@/lib/liquid-glass";
 
 type Props = { name: string; brandMark: string; links: NavItem[] };
 
@@ -12,16 +12,13 @@ type Optics = {
   bezel: number; // curved rim width as a share of the half height (1 = a full dome)
   curvature: number; // rim profile exponent: 2 = round, 3–4 = squircle, higher = steeper
   ior: number; // index of refraction
-  chroma: number; // colour fringe: blue bends (1 + chroma) times as far as red
-  frost: number; // blur, CSS px
   specular: number; // rim highlight strength, 0–1
   rimWidth: number; // crisp part of the rim highlight, CSS px
   lightAngle: number; // degrees; 0 = from the right, -90 = from the top
 };
 
 /* Optics measured against Apple-style references (liquidglass.dev navbar tuning). */
-const BAR: Optics = { refraction: 42, bezel: 0.9, curvature: 4, ior: 1.5, chroma: 0.15, frost: 5, specular: 0.5, rimWidth: 2, lightAngle: -120 };
-const LENS: Optics = { refraction: 8, bezel: 0.6, curvature: 3, ior: 1.5, chroma: 0, frost: 0, specular: 0.7, rimWidth: 1.5, lightAngle: -120 };
+const LENS: Optics = { refraction: 8, bezel: 0.6, curvature: 3, ior: 1.5, specular: 0.7, rimWidth: 1.5, lightAngle: -120 };
 
 const STIFFNESS = 380;
 const DAMPING = 30;
@@ -112,10 +109,7 @@ function loadOptics(filter: SVGFilterElement, optics: Optics, painted: { map: st
   filter.querySelectorAll<SVGFEImageElement>("feImage").forEach((image) => {
     image.setAttribute("href", image.dataset.role === "lit" ? painted.lit : painted.map);
   });
-  filter.querySelectorAll<SVGFEDisplacementMapElement>("feDisplacementMap").forEach((displace) => {
-    const channel = Number(displace.dataset.channel ?? 0); // -1 red, 0 green, 1 blue
-    displace.setAttribute("scale", String(optics.refraction * 2 * (1 + (channel * optics.chroma) / 2)));
-  });
+  filter.querySelector("feDisplacementMap")?.setAttribute("scale", String(optics.refraction * 2));
 }
 
 /** Places a filter's optics on a rectangle of the element it filters. */
@@ -128,87 +122,28 @@ function placeOptics(filter: SVGFilterElement, x: number, y: number, width: numb
   });
 }
 
-/** One SVG filter: bend (split by colour when there is chroma), frost, saturate, then light the rim. */
-function GlassFilter({ id, optics, filterRef }: { id: string; optics: Optics; filterRef: Ref<SVGFilterElement> }) {
-  const split = optics.chroma > 0;
+/** Displace the link labels and add the rim light inside the active lens. */
+function GlassFilter({ id, filterRef }: { id: string; filterRef: Ref<SVGFilterElement> }) {
   return (
     <filter ref={filterRef} id={id} x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
       <feFlood floodColor="rgb(128,128,128)" result="still" />
       <feImage data-role="map" preserveAspectRatio="none" result="shape" />
       <feComposite in="shape" in2="still" operator="over" result="map" />
-      {split ? (
-        <>
-          <feDisplacementMap data-channel={-1} in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="bent-r" />
-          <feColorMatrix in="bent-r" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
-          <feDisplacementMap data-channel={0} in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="bent-g" />
-          <feColorMatrix in="bent-g" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
-          <feDisplacementMap data-channel={1} in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="bent-b" />
-          <feColorMatrix in="bent-b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b" />
-          <feBlend in="r" in2="g" mode="screen" result="rg" />
-          <feBlend in="rg" in2="b" mode="screen" result="bent" />
-        </>
-      ) : (
-        <feDisplacementMap data-channel={0} in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="bent" />
-      )}
-      <feGaussianBlur in="bent" stdDeviation={optics.frost} edgeMode="duplicate" result="frost" />
-      <feColorMatrix in="frost" type="saturate" values={optics.frost > 0 ? "1.6" : "1"} result="vivid" />
+      <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="bent" />
       <feImage data-role="lit" preserveAspectRatio="none" result="lit" />
-      <feComposite in="lit" in2="vivid" operator="over" />
+      <feComposite in="lit" in2="bent" operator="over" />
     </filter>
   );
 }
 
-const chromium = refractsBackdrop;
-const plainGlass = () => window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
-
-/**
- * The site header as a floating pill of liquid glass. On Chromium the backdrop
- * goes through an SVG filter built for the pill's real shape: bent along the
- * rim, split slightly by colour, barely frosted and lit on the rim. Other
- * browsers get a frosted fallback. A smaller drop of glass slides between the
- * links on a spring, stretching with its speed; under it the labels turn dark
- * and bend at its edge. The tint follows what is behind the bar: dark by
- * default, light over anything marked data-glass-tone="light".
- */
+/** Floating navigation with a spring-driven indicator and a tint that follows the page. */
 export function GlassNav({ name, brandMark, links }: Props) {
   const headerRef = useRef<HTMLElement>(null);
   const glassRef = useRef<HTMLDivElement>(null);
-  const barFilterRef = useRef<SVGFilterElement>(null);
   const lensFilterRef = useRef<SVGFilterElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLSpanElement>(null);
   const inkRef = useRef<HTMLSpanElement>(null);
-
-  // The bar: rebuild its optics whenever it changes size.
-  useEffect(() => {
-    const glass = glassRef.current;
-    const filter = barFilterRef.current;
-    if (!glass || !filter || !chromium() || plainGlass()) return;
-    let size = "";
-    let raf = 0;
-    const build = () => {
-      const width = glass.offsetWidth;
-      const height = glass.offsetHeight;
-      if (!width || !height || `${width}x${height}` === size) return;
-      size = `${width}x${height}`;
-      filter.setAttribute("width", String(width));
-      filter.setAttribute("height", String(height));
-      loadOptics(filter, BAR, paintOptics(width, height, BAR, Math.min(window.devicePixelRatio || 1, 2)));
-      placeOptics(filter, 0, 0, width, height);
-      glass.setAttribute("data-refract", "");
-    };
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(build);
-    });
-    observer.observe(glass);
-    build();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(raf);
-      glass.removeAttribute("data-refract");
-    };
-  }, []);
 
   // Light under the pointer, and the tint following what is behind the bar.
   useEffect(() => {
@@ -416,15 +351,11 @@ export function GlassNav({ name, brandMark, links }: Props) {
   return (
     <header ref={headerRef} className="site-header" data-tone="dark">
       <svg className="glass-defs" aria-hidden="true" focusable="false">
-        <GlassFilter id="liquid-glass" optics={BAR} filterRef={barFilterRef} />
-        <GlassFilter id="liquid-lens" optics={LENS} filterRef={lensFilterRef} />
+        <GlassFilter id="liquid-lens" filterRef={lensFilterRef} />
       </svg>
 
-      {/* After the hero intro, a drop of glass appears and stretches into the bar (CSS only). */}
-      <span className="nav-drop" aria-hidden="true" />
-
-      <div ref={glassRef} className="shell header-inner">
-        <a className="wordmark" href="#home" aria-label={`${name} — back to top`} style={{ "--i": 0 } as CSSProperties}>
+      <div ref={glassRef} className="shell header-inner" data-intro-nav>
+        <a className="wordmark" href="#home" aria-label={`${name} — back to top`}>
           <span className="brand-mark" aria-hidden="true">
             <Image src={brandMark} alt="" width={40} height={24} preload />
           </span>
@@ -432,8 +363,8 @@ export function GlassNav({ name, brandMark, links }: Props) {
         </a>
         <nav ref={navRef} aria-label="Main navigation">
           <span ref={lensRef} className="nav-lens" aria-hidden="true" />
-          {links.map(({ label, href }, index) => (
-            <a key={href} href={href} style={{ "--i": index + 1 } as CSSProperties}>{label}</a>
+          {links.map(({ label, href }) => (
+            <a key={href} href={href}>{label}</a>
           ))}
           {/* The labels again, dark, shown only inside the lens. */}
           <span ref={inkRef} className="nav-ink" aria-hidden="true">

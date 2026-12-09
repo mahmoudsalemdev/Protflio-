@@ -14,6 +14,7 @@ type Mote = { x: number; y: number; vx: number; vy: number; life: number; age: n
 const NS = "http://www.w3.org/2000/svg";
 const ACCENT = "#e9cb86";
 const INK = "#f5f3ec";
+const INTRO_SPEED = 1.15;
 
 /* Runs while the HTML is parsed, before the first paint: it hides the hero copy
    so the intro can write it in. Without JavaScript or with reduced motion the
@@ -35,6 +36,7 @@ function InlineScript({ html }: { html: string }) {
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const writeDelay = (seconds: number) => `${(seconds / INTRO_SPEED).toFixed(3)}s`;
 const easeInOutSine = (u: number) => -(Math.cos(Math.PI * u) - 1) / 2;
 const easeOutCubic = (u: number) => 1 - Math.pow(1 - u, 3);
 const lerp = (a: Point, b: Point, u: number): Point => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
@@ -47,6 +49,7 @@ const cubic = (a: Point, b: Point, c: Point, d: Point, u: number): Point => {
 };
 
 type Box = { left: number; right: number; top: number; bottom: number };
+type PillTrace = { box: Box; t0: number; t1: number; length: number };
 function groupRows<T extends Box>(items: T[]): T[][] {
   const rows: T[][] = [];
   items.forEach((item) => {
@@ -90,8 +93,8 @@ function pillPoint(box: Box, s: number): Point {
  * Hero stage. On first load a golden pen writes the hero in reading order: it
  * traces every letter of the name (outline, then a soft fill), then glides
  * under the role and the description so their letters rise out of its line,
- * draws the outline of the main button and finally the links. Afterwards the
- * background words fade in and scrolling drifts them sideways.
+ * draws the main button, writes the links, and traces the navigation bar.
+ * Afterwards the background words fade in and scrolling drifts them sideways.
  */
 export function HeroStage({ words, children }: Props) {
   const ref = useRef<HTMLElement>(null);
@@ -136,11 +139,12 @@ export function HeroStage({ words, children }: Props) {
     }
 
     function onInterrupt() {
-      if (window.scrollY > 80) finish();
+      if (window.scrollY !== 0) finish();
     }
 
     function start() {
       if (cancelled || host.dataset.intro !== "play") return;
+      if (window.scrollY !== 0) return finish();
       const name = host.querySelector<HTMLElement>('[data-intro-part="name"]');
       if (!name) return finish();
 
@@ -231,6 +235,16 @@ export function HeroStage({ words, children }: Props) {
       };
 
       const sweepSpeed = Math.max(900, W * 0.95);
+      const tracePill = (box: Box, duration: (length: number) => number, ease = (u: number) => u): PillTrace => {
+        const height = box.bottom - box.top;
+        const length = 2 * Math.max(0, box.right - box.left - height) + Math.PI * height;
+        glide(pillPoint(box, 0), { x: 0, y: -1 }, sweepSpeed);
+        const t0 = clock;
+        add(duration(length), (u) => pillPoint(box, ease(u) * length));
+        pen = pillPoint(box, length);
+        heading = { x: 0, y: -1 };
+        return { box, t0, t1: clock, length };
+      };
       const stagger = Math.min(0.15, Math.max(0.1, 1.6 / letters.length));
       const draw = 0.95;
 
@@ -271,7 +285,7 @@ export function HeroStage({ words, children }: Props) {
           const t0 = clock;
           row.forEach((c) => {
             const delay = t0 + (((c.left + c.right) / 2 - (left - pad)) / span) * duration - 0.04;
-            c.el.style.setProperty("--d", `${Math.max(0, delay).toFixed(3)}s`);
+            c.el.style.setProperty("--d", writeDelay(Math.max(0, delay)));
           });
           add(duration, (u) => ({ x: left - pad + span * u, y: y + Math.sin(u * Math.PI * 2) * height * 0.12 }));
           pen = { x: right + pad, y };
@@ -284,22 +298,15 @@ export function HeroStage({ words, children }: Props) {
 
       // Actions: trace the main button's outline, then write the links.
       const actions = host.querySelector<HTMLElement>('[data-intro-part="row"]');
-      let pill: { box: Box; t0: number; t1: number; length: number } | null = null;
-      let actionsDone = clock;
+      let pill: PillTrace | null = null;
       if (actions) {
         const button = actions.querySelector<HTMLElement>(".button");
         if (button) {
-          const box = local(button.getBoundingClientRect());
-          const h = box.bottom - box.top;
-          const length = 2 * Math.max(0, box.right - box.left - h) + Math.PI * h;
-          glide(pillPoint(box, 0), { x: 0, y: -1 }, sweepSpeed);
-          const t0 = clock;
-          add(length / (sweepSpeed * 0.9), (u) => pillPoint(box, u * length));
-          pill = { box, t0, t1: clock, length };
-          pen = pillPoint(box, length);
-          heading = { x: 0, y: -1 };
+          pill = tracePill(local(button.getBoundingClientRect()), (length) => length / (sweepSpeed * 0.9));
+          const { t0, t1 } = pill;
           [...button.querySelectorAll<HTMLElement>(".ch")].forEach((c, i, all) => {
-            c.style.setProperty("--d", `${(t0 + ((i + 1) / (all.length + 1)) * (clock - t0) * 0.8).toFixed(3)}s`);
+            const delay = t0 + ((i + 1) / (all.length + 1)) * (t1 - t0) * 0.8;
+            c.style.setProperty("--d", writeDelay(delay));
           });
         }
         const links = [...actions.querySelectorAll<HTMLElement>(".text-link")];
@@ -316,7 +323,8 @@ export function HeroStage({ words, children }: Props) {
             const duration = span / sweepSpeed;
             const t0 = clock;
             row.forEach((c) => {
-              c.el.style.setProperty("--d", `${(t0 + (((c.left + c.right) / 2 - left + 14) / span) * duration - 0.04).toFixed(3)}s`);
+              const delay = t0 + (((c.left + c.right) / 2 - left + 14) / span) * duration - 0.04;
+              c.el.style.setProperty("--d", writeDelay(delay));
             });
             add(duration, (u) => ({ x: left - 14 + span * u, y }));
             pen = { x: right + 14, y };
@@ -324,13 +332,38 @@ export function HeroStage({ words, children }: Props) {
           });
         }
         touched.push(actions);
-        actionsDone = clock;
       }
 
-      // Exit: up and away to the right, fading out.
-      glide({ x: Math.min(W + 40, pen.x + W * 0.25), y: Math.max(-40, pen.y - H * 0.3) }, { x: 0.8, y: -0.6 }, sweepSpeed * 1.3, true);
-      const penDone = clock;
-      const endAt = Math.max(penDone + 0.5, nameDone, actionsDone + 0.9);
+      // The same pen follows the measured outline of the fixed header.
+      const nav = document.querySelector<HTMLElement>("[data-intro-nav]");
+      const navBox = nav && local(nav.getBoundingClientRect());
+      const navTrace = navBox && navBox.top >= 0 && navBox.bottom <= H && navBox.bottom > navBox.top
+        ? tracePill(navBox, (length) => Math.min(0.95, Math.max(0.66, length / 2200)), easeInOutSine)
+        : null;
+      if (!navTrace) {
+        glide({ x: Math.min(W + 40, pen.x + W * 0.25), y: Math.max(-40, pen.y - H * 0.3) }, { x: 0.8, y: -0.6 }, sweepSpeed * 1.3, true);
+      }
+      // Match the outline to the small lag of the smoothed pen tip.
+      const outlineLag = navTrace ? 0.04 : 0;
+      const penDone = clock + outlineLag;
+      const revealAt = Math.max(penDone, nameDone);
+
+      const drawOutline = ({ box, length }: PillTrace, progress: number, opacity: number) => {
+        if (progress <= 0 || opacity <= 0) return;
+        const drawn = length * progress;
+        const first = pillPoint(box, 0);
+        ctx.beginPath();
+        ctx.moveTo(first.x, first.y);
+        for (let distance = 4; distance < drawn; distance += 4) {
+          const point = pillPoint(box, distance);
+          ctx.lineTo(point.x, point.y);
+        }
+        const end = pillPoint(box, drawn);
+        ctx.lineTo(end.x, end.y);
+        ctx.strokeStyle = `rgba(233, 203, 134, ${opacity})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      };
 
       const penAt = (time: number): { p: Point; alpha: number } => {
         if (time <= 0) return { p: segments[0].at(0), alpha: 1 };
@@ -352,6 +385,7 @@ export function HeroStage({ words, children }: Props) {
       let head = penAt(0).p;
       let begin = 0;
       let previous = 0;
+      let revealedAt: number | null = null;
       let filled = false;
       let bloomAt = -1;
 
@@ -360,19 +394,25 @@ export function HeroStage({ words, children }: Props) {
           begin = now;
           previous = now;
         }
-        const time = (now - begin) / 1000;
-        const before = (previous - begin) / 1000;
+        const time = ((now - begin) / 1000) * INTRO_SPEED;
+        const before = ((previous - begin) / 1000) * INTRO_SPEED;
         const dt = Math.min(0.05, time - before);
         previous = now;
+        if (time >= revealAt && revealedAt === null) {
+          revealedAt = now;
+          host.dataset.intro = "done";
+        }
 
         // Letters of the name: outline first, then the fill settles in.
-        glyphs.forEach((g) => {
-          const p = clamp01((time - g.t0) / draw);
-          g.el.style.strokeDashoffset = (dash * (1 - easeInOutSine(p))).toFixed(1);
-          const q = clamp01((time - g.t0 - draw * 0.55) / 0.7);
-          g.el.style.fillOpacity = easeOutCubic(q).toFixed(3);
-          g.el.style.strokeOpacity = (1 - 0.8 * q).toFixed(3);
-        });
+        if (before < nameDone) {
+          glyphs.forEach((g) => {
+            const p = clamp01((time - g.t0) / draw);
+            g.el.style.strokeDashoffset = (dash * (1 - easeInOutSine(p))).toFixed(1);
+            const q = clamp01((time - g.t0 - draw * 0.55) / 0.7);
+            g.el.style.fillOpacity = easeOutCubic(q).toFixed(3);
+            g.el.style.strokeOpacity = (1 - 0.8 * q).toFixed(3);
+          });
+        }
         if (bloomAt < 0 && time >= nameDone - 0.4) bloomAt = time;
         if (!filled && pill && time >= pill.t1) {
           filled = true;
@@ -413,20 +453,15 @@ export function HeroStage({ words, children }: Props) {
           }
         }
 
-        // The button outline the pen leaves behind, fading once the button fills.
+        // The pen leaves the button and nav outlines behind as it moves.
         if (pill && time >= pill.t0) {
-          const drawn = clamp01((time - pill.t0) / (pill.t1 - pill.t0)) * pill.length;
+          const progress = clamp01((time - pill.t0) / (pill.t1 - pill.t0));
           const fadeOut = 1 - clamp01((time - pill.t1 - 0.2) / 0.8);
-          if (fadeOut > 0) {
-            ctx.beginPath();
-            for (let s = 0; s <= drawn; s += 3) {
-              const p = pillPoint(pill.box, s);
-              if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-            }
-            ctx.strokeStyle = `rgba(233, 203, 134, ${(0.9 * fadeOut).toFixed(3)})`;
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-          }
+          drawOutline(pill, progress, 0.9 * fadeOut);
+        }
+        if (navTrace && time >= navTrace.t0) {
+          const progress = clamp01((time - outlineLag - navTrace.t0) / (navTrace.t1 - navTrace.t0));
+          drawOutline(navTrace, easeInOutSine(progress), 0.9);
         }
 
         // The thread: a tapered ribbon with a soft glow, brightest at the pen.
@@ -489,7 +524,7 @@ export function HeroStage({ words, children }: Props) {
         }
         ctx.globalCompositeOperation = "source-over";
 
-        if (time >= endAt && !motes.length) {
+        if (revealedAt !== null && now - revealedAt >= 360) {
           finish();
           return;
         }
