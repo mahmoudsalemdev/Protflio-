@@ -118,7 +118,13 @@ body { margin: 0; }
 .site-header nav[data-lens] .nav-lens, .site-header nav[data-lens] .nav-ink { opacity: 1; }
 /* The hero pen finishes tracing this outline before the navigation fades in. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:has(.hero:is([data-intro="play"], [data-intro="run"])) .header-inner { visibility: hidden; }
+  :root:has(.hero) { scrollbar-gutter: stable; }
+  :root:has(.hero:is([data-intro="play"], [data-intro="run"])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: pinch-zoom;
+    .header-inner { visibility: hidden; }
+  }
   :root:has(.hero[data-intro="done"]) .header-inner { animation: nav-bar-in .28s ease-out; }
 }
 @keyframes nav-bar-in { from { opacity: 0; } }

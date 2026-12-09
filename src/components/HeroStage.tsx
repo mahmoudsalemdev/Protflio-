@@ -126,7 +126,6 @@ export function HeroStage({ words, children }: Props) {
       if (finished) return;
       finished = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onInterrupt);
       window.removeEventListener("resize", finish);
       host.querySelector<HTMLElement>('[data-intro-part="row"]')?.setAttribute("data-filled", "");
       host.dataset.intro = "done";
@@ -136,10 +135,6 @@ export function HeroStage({ words, children }: Props) {
         svg.style.opacity = "0";
         window.setTimeout(() => svg.remove(), 800);
       }
-    }
-
-    function onInterrupt() {
-      if (window.scrollY !== 0) finish();
     }
 
     function start() {
@@ -377,7 +372,6 @@ export function HeroStage({ words, children }: Props) {
       // each one in after its own delay instead of showing them all at once.
       void getComputedStyle(touched[0]?.querySelector(".ch") ?? host).opacity;
       touched.forEach((part) => part.setAttribute("data-writing", ""));
-      window.addEventListener("scroll", onInterrupt, { passive: true });
       window.addEventListener("resize", finish);
 
       const trail: Trace[] = [];
@@ -541,7 +535,6 @@ export function HeroStage({ words, children }: Props) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onInterrupt);
       window.removeEventListener("resize", finish);
       if (!finished && host.dataset.intro === "run") {
         // Unmounted mid-intro (e.g. a development double render): reset so it can replay.
