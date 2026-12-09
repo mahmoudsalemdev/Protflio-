@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { useReducedMotion } from "framer-motion";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { ProjectItem } from "@/lib/content-types";
 
 type Props = {
@@ -27,6 +26,16 @@ const DEPTH = 300; // px: the front of the helix is 0, the far side -2 * DEPTH
 const MAX_BLUR = 6; // px at the far side
 const FOLLOW = 0.09; // how fast the scene catches up with the scroll position
 const VISIBLE_RANGE = 6; // path units above and below the centre that are drawn
+const ANIMATED_GALLERY = "(min-width: 701px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+
+function subscribeToGalleryMode(onChange: () => void) {
+  const media = window.matchMedia(ANIMATED_GALLERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+const canAnimateGallery = () => window.matchMedia(ANIMATED_GALLERY).matches;
+const staticGallery = () => false;
 
 /**
  * Selected work as a 3D spiral: while the section is pinned, scrolling winds
@@ -39,18 +48,23 @@ const VISIBLE_RANGE = 6; // path units above and below the centre that are drawn
 export function WorkGallery({ heading, items, cta }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const lastCardRef = useRef<HTMLButtonElement | null>(null);
-  const still = useReducedMotion() ?? false;
+  const detailsRef = useRef<HTMLButtonElement>(null);
+  const ctaRef = useRef<HTMLAnchorElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const seekRef = useRef<number | null>(null);
   const [focus, setFocus] = useState(0);
   const [ended, setEnded] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
 
   const count = items.length;
+  const animated = useSyncExternalStore(subscribeToGalleryMode, canAnimateGallery, staticGallery) && count > 0;
   const travel = (count - 1) * SPACING + OVERRUN;
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || still) return;
+    if (!section || !animated) return;
+
+    const cards = cardRefs.current.slice();
 
     const drift = items.map((_, i) => ({
       amplitude: 3 + ((i * 5) % 4),
@@ -61,8 +75,8 @@ export function WorkGallery({ heading, items, cta }: Props) {
     let started = false;
     let atEnd = false;
     let presence = 1;
-    let shownFocus = -1;
-    let shownEnd = false;
+    let shownFocus: number | undefined;
+    let shownEnd: boolean | undefined;
     let raf = 0;
 
     const frame = (now: number) => {
@@ -74,8 +88,9 @@ export function WorkGallery({ heading, items, cta }: Props) {
 
       const span = rect.height - vh;
       const target = span > 0 ? clamp01(-rect.top / span) : 0;
-      if (!started) {
-        current = target;
+      if (!started || seekRef.current !== null) {
+        current = seekRef.current ?? target;
+        seekRef.current = null;
         started = true;
       } else {
         current += (target - current) * FOLLOW;
@@ -95,12 +110,9 @@ export function WorkGallery({ heading, items, cta }: Props) {
         setEnded(showCta);
       }
 
-      const radius = ((vw < 700 ? 30 : 26) / 100) * vw;
+      const radius = 0.26 * vw;
       const time = now / 1000;
-      let nearest = -1;
-      let nearestDistance = Infinity;
-
-      cardRefs.current.forEach((card, i) => {
+      cards.forEach((card, i) => {
         if (!card) return;
         const u = current * travel - i * SPACING + ENTRY;
         if (Math.abs(u) > VISIBLE_RANGE || presence === 0) {
@@ -131,40 +143,66 @@ export function WorkGallery({ heading, items, cta }: Props) {
         card.style.filter = blur > 0 ? `blur(${blur}px)` : "";
         card.style.zIndex = String(1 + Math.round(closeness * 100));
 
-        if (Math.abs(u) < nearestDistance) {
-          nearestDistance = Math.abs(u);
-          nearest = i;
-        }
       });
 
-      if (nearest !== shownFocus && nearestDistance < SPACING / 2) {
-        shownFocus = nearest;
-        setFocus(nearest);
+      const selected = Math.min(count - 1, Math.max(0, Math.round((current * travel + ENTRY) / SPACING)));
+      if (selected !== shownFocus) {
+        shownFocus = selected;
+        setFocus(selected);
       }
     };
 
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [items, travel, still]);
+    return () => {
+      cancelAnimationFrame(raf);
+      cards.forEach((card) => card?.removeAttribute("style"));
+    };
+  }, [animated, count, items, travel]);
 
-  const close = useCallback(() => setOpen(null), []);
-  const active = items[focus];
+  const activeIndex = Math.min(focus, count - 1);
+  const active = items[activeIndex];
+
+  function selectProject(index: number) {
+    const section = sectionRef.current;
+    if (!section || index < 0 || index >= count) return;
+
+    const rect = section.getBoundingClientRect();
+    const progress = (index * SPACING - ENTRY) / travel;
+    seekRef.current = progress;
+    window.scrollTo({ top: window.scrollY + rect.top + (rect.height - window.innerHeight) * progress, behavior: "instant" });
+    setFocus(index);
+  }
+
+  function openProject(index: number, opener: HTMLButtonElement) {
+    openerRef.current = opener;
+    setOpen(index);
+  }
+
+  function closeProject() {
+    setOpen(null);
+    const opener = openerRef.current;
+    opener?.focus({ preventScroll: true });
+    if (document.activeElement !== opener) {
+      const fallback = ended ? ctaRef.current : detailsRef.current;
+      fallback?.focus({ preventScroll: true });
+    }
+  }
 
   return (
     <section
       id="projects"
       ref={sectionRef}
       className="work"
-      data-still={still ? "" : undefined}
+      data-animated={animated ? "" : undefined}
       aria-labelledby="projects-title"
-      style={still ? undefined : { height: `calc(100vh + ${Math.round(travel * RISE)}vh)` }}
+      style={animated ? { height: `calc(100vh + ${Math.round(travel * RISE)}vh)` } : undefined}
     >
       <div className="work-pin">
         <header className="shell work-header">
           <h2 id="projects-title">{heading}<span>.</span></h2>
           <p className="work-meta">
             <span>{pad(count)} projects</span>
-            {!still && <span className="work-hint" aria-hidden="true">Scroll to explore</span>}
+            {animated && <span>Scroll to explore</span>}
           </p>
         </header>
 
@@ -175,47 +213,59 @@ export function WorkGallery({ heading, items, cta }: Props) {
               key={`${item.title}-${index}`}
               ref={(node) => { cardRefs.current[index] = node; }}
               className="work-card"
-              onClick={(event) => {
-                lastCardRef.current = event.currentTarget;
-                setOpen(index);
-              }}
-              aria-label={`${item.title} — ${item.category}`}
+              onClick={(event) => openProject(index, event.currentTarget)}
+              aria-label={`View details for ${item.title}`}
+              aria-haspopup="dialog"
+              tabIndex={animated ? -1 : undefined}
             >
               {item.image ? (
-                <Image src={item.image} alt="" width={1600} height={1200} sizes="(max-width: 700px) 44vw, 22vw" />
+                <Image src={item.image} alt="" width={1600} height={1200} sizes="(max-width: 600px) calc(100vw - 48px), (max-width: 900px) 45vw, 360px" />
               ) : (
                 <span className="work-placeholder">{item.title}</span>
               )}
               <span className="work-badge" aria-hidden="true"><ArrowUpRight size={22} /></span>
-              {still && (
+              {!animated && (
                 <span className="work-card-caption">
                   <small>{pad(index + 1)} · {item.category}</small>
                   <strong>{item.title}</strong>
+                  <span className="work-card-details">View details</span>
                 </span>
               )}
             </button>
           ))}
         </div>
 
-        {!still && active && (
-          <p className="work-caption" data-hidden={ended ? "" : undefined} aria-hidden="true">
-            <span>{pad(focus + 1)} / {pad(count)}</span>
+        {animated && active && !ended && (
+          <div className="work-caption">
+            <span>{pad(activeIndex + 1)} / {pad(count)}</span>
             <strong>{active.title}</strong>
             <em>{active.category}</em>
-          </p>
+            <div className="work-controls">
+              {count > 1 && (
+                <button type="button" className="work-step" aria-label="Previous project" aria-disabled={activeIndex === 0} onClick={() => selectProject(activeIndex - 1)}>
+                  <ChevronLeft size={20} aria-hidden="true" />
+                </button>
+              )}
+              <button type="button" className="button work-details" ref={detailsRef} aria-label={`View details for ${active.title}`} aria-haspopup="dialog" onClick={(event) => openProject(activeIndex, event.currentTarget)}>
+                View details <ArrowUpRight size={18} aria-hidden="true" />
+              </button>
+              {count > 1 && (
+                <button type="button" className="work-step" aria-label="Next project" aria-disabled={activeIndex === count - 1} onClick={() => selectProject(activeIndex + 1)}>
+                  <ChevronRight size={20} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
         )}
 
-        {!still && (
-          <a
-            className="work-cta"
-            data-on={ended ? "" : undefined}
-            href={cta.href}
-            tabIndex={ended ? undefined : -1}
-            aria-hidden={ended ? undefined : true}
-          >
-            {cta.label}
-          </a>
-        )}
+        <a
+          className="work-cta"
+          ref={ctaRef}
+          data-on={animated && ended ? "" : undefined}
+          href={cta.href}
+        >
+          {cta.label}
+        </a>
       </div>
 
       {open !== null && items[open] && (
@@ -223,8 +273,7 @@ export function WorkGallery({ heading, items, cta }: Props) {
           item={items[open]}
           index={open}
           count={count}
-          onClose={close}
-          returnFocusRef={lastCardRef}
+          onClose={closeProject}
         />
       )}
     </section>
@@ -236,91 +285,73 @@ function ProjectLightbox({
   index,
   count,
   onClose,
-  returnFocusRef,
 }: {
   item: ProjectItem;
   index: number;
   count: number;
   onClose: () => void;
-  returnFocusRef: RefObject<HTMLElement | null>;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [shown, setShown] = useState(false);
+  const pressedBackdrop = useRef(false);
   const external = item.href.startsWith("http");
 
   useEffect(() => {
-    const returnTo = returnFocusRef.current;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     root.style.overflow = "hidden";
-    closeRef.current?.focus();
-    const frame = requestAnimationFrame(() => setShown(true));
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = dialogRef.current.querySelectorAll<HTMLElement>("a[href], button");
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
+    if (!dialog.open) dialog.showModal();
+    closeRef.current?.focus({ preventScroll: true });
 
     return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("keydown", onKey);
       root.style.overflow = previousOverflow;
-      returnTo?.focus({ preventScroll: true });
     };
-  }, [onClose, returnFocusRef]);
+  }, []);
 
   return (
-    <div className="work-lb" data-open={shown ? "" : undefined} onClick={onClose}>
-      <div
-        ref={dialogRef}
-        className="work-lb-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="work-lb-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button ref={closeRef} type="button" className="work-lb-close" onClick={onClose} aria-label="Close">
+    <dialog
+      ref={dialogRef}
+      className="work-lb"
+      aria-labelledby="work-lb-title"
+      onClose={onClose}
+      onPointerDown={(event) => { pressedBackdrop.current = event.target === event.currentTarget; }}
+      onClick={(event) => {
+        if (pressedBackdrop.current && event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <div className="work-lb-panel">
+        <button ref={closeRef} type="button" className="work-lb-close" onClick={() => dialogRef.current?.close()} aria-label="Close project details">
           <X size={20} aria-hidden="true" />
         </button>
-        <div className="work-lb-media">
-          {item.image ? (
-            <Image src={item.image} alt={`${item.title} — ${item.category}`} width={1600} height={1200} sizes="(max-width: 900px) 92vw, 60vw" />
-          ) : (
-            <span className="work-placeholder">{item.title}</span>
-          )}
-        </div>
-        <div className="work-lb-body">
-          <p className="work-index"><span>{pad(index + 1)} / {pad(count)}</span>{item.category}</p>
-          <h3 id="work-lb-title">{item.title}</h3>
-          <p className="work-lb-description">{item.description}</p>
-          {item.stack && <p className="work-lb-stack">{item.stack}</p>}
-          {item.href && (
-            <a
-              className="button"
-              href={item.href}
-              target={external ? "_blank" : undefined}
-              rel={external ? "noopener" : undefined}
-            >
-              Open project <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          )}
+        <div className="work-lb-content">
+          <div className="work-lb-media">
+            {item.image ? (
+              <Image src={item.image} alt={`${item.title} — ${item.category}`} width={1600} height={1200} sizes="(max-width: 900px) 92vw, 60vw" />
+            ) : (
+              <span className="work-placeholder">{item.title}</span>
+            )}
+          </div>
+          <div className="work-lb-body">
+            <p className="work-index"><span>{pad(index + 1)} / {pad(count)}</span>{item.category}</p>
+            <h3 id="work-lb-title">{item.title}</h3>
+            <p className="work-lb-description">{item.description}</p>
+            {item.stack && <p className="work-lb-stack">{item.stack}</p>}
+            {item.href && (
+              <a
+                className="button"
+                href={item.href}
+                target={external ? "_blank" : undefined}
+                rel={external ? "noopener" : undefined}
+              >
+                Open project <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

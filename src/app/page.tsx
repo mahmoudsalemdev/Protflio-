@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { ScrollReveals } from "@/components/ScrollReveals";
 import { BrandMark } from "@/components/BrandMark";
-import { ExperienceDeck } from "@/components/ExperienceDeck";
+import { ExperienceTimeline } from "@/components/ExperienceTimeline";
 import { GlassNav } from "@/components/GlassNav";
 import { HeroStage } from "@/components/HeroStage";
 import { WorkGallery } from "@/components/WorkGallery";
@@ -132,7 +132,7 @@ export default async function Portfolio() {
           cta={{ label: `${contact.heading}${contact.headingAccent}`, href: "#contact" }}
         />
 
-        <ExperienceDeck heading={experience.heading} items={experience.items} />
+        <ExperienceTimeline heading={experience.heading} items={experience.items} />
 
         <section id="contact" className="contact" aria-labelledby="contact-title">
           <div className="shell contact-inner">
