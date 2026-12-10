@@ -38,26 +38,23 @@ body { margin: 0; }
 }
 .skip-link:focus { transform: translateY(0); }
 
-/* Header: a floating pill of liquid glass (see GlassNav).
-   Tones measured against Apple-style references: dark glass is a 14% white tint
-   with white labels, light glass a 55% tint with near-black labels. */
+/* Header: a floating pill of dark frosted glass (see GlassNav). The page behind it
+   is blurred and deepened, never washed out with white; the indicator is a drop
+   of gold-tinted glass. */
 @property --lg-hot { syntax: "<number>"; inherits: true; initial-value: 0; }
 .site-header {
-  --lg-tint: rgb(255 255 255 / 14%);
-  --lg-indicator: rgb(255 255 255 / 60%);
+  --lg-tint: linear-gradient(180deg, rgb(22 23 28 / 52%), rgb(10 11 14 / 46%));
+  --lg-indicator: rgb(233 203 134 / 13%);
   --lg-on-glass: #ffffff;
-  --lg-on-glass-muted: rgb(255 255 255 / 78%);
-  --lg-text: #111827;
-  --lg-shadow-1: 0 1px 3px rgb(0 0 0 / 8%);
-  --lg-shadow-2: 0 4px 12px rgb(0 0 0 / 10%);
-  --lg-backdrop: blur(8px);
+  --lg-on-glass-muted: rgb(255 255 255 / 72%);
+  --lg-text: #f6dfaa;
+  --lg-shadow-1: inset 0 0 0 1px rgb(233 203 134 / 26%), 0 4px 14px rgb(0 0 0 / 25%);
+  --lg-shadow-2: 0 12px 32px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 7%);
+  --lg-backdrop: blur(22px) saturate(160%) brightness(.8);
   position: fixed; top: 14px; left: 0; right: 0; z-index: 10; pointer-events: none;
 }
 .site-header[data-tone="light"] {
-  --lg-tint: rgb(255 255 255 / 55%);
-  --lg-indicator: rgb(255 255 255 / 85%);
-  --lg-on-glass: #111827;
-  --lg-on-glass-muted: rgb(17 24 39 / 72%);
+  --lg-tint: linear-gradient(180deg, rgb(22 23 28 / 70%), rgb(10 11 14 / 64%));
 }
 .glass-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .header-inner {
@@ -80,8 +77,8 @@ body { margin: 0; }
 .header-inner::before {
   content: ""; position: absolute; inset: 0; z-index: 2; padding: 1px; border-radius: inherit; pointer-events: none;
   background:
-    radial-gradient(150px circle at var(--lg-x) var(--lg-y), rgb(255 255 255 / calc(var(--lg-hot) * 55%)), transparent 70%),
-    linear-gradient(120deg, rgb(255 255 255 / 50%), rgb(255 255 255 / 8%) 20%, rgb(255 255 255 / 4%) 50%, rgb(255 255 255 / 8%) 80%, rgb(255 255 255 / 22%));
+    radial-gradient(150px circle at var(--lg-x) var(--lg-y), rgb(255 255 255 / calc(var(--lg-hot) * 35%)), transparent 70%),
+    linear-gradient(120deg, rgb(255 255 255 / 24%), rgb(255 255 255 / 7%) 20%, rgb(255 255 255 / 3%) 50%, rgb(255 255 255 / 6%) 80%, rgb(233 203 134 / 18%));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -89,7 +86,7 @@ body { margin: 0; }
 /* Light pooling inside the glass under the pointer. */
 .header-inner::after {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(240px circle at var(--lg-x) var(--lg-y), rgb(255 255 255 / calc(var(--lg-hot) * 7%)), transparent 65%);
+  background: radial-gradient(240px circle at var(--lg-x) var(--lg-y), rgb(255 255 255 / calc(var(--lg-hot) * 4%)), transparent 65%);
 }
 .header-inner > * { position: relative; z-index: 1; }
 .wordmark { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; white-space: nowrap; }
