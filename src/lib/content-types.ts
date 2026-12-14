@@ -86,7 +86,7 @@ export const defaultContent: SiteContent = {
     role: "Full-stack developer",
     title: "Mahmoud Salem | Full-stack Developer",
     description:
-      "Full-stack Developer working with Next.js and Node.js, using AI-assisted development workflows with Codex and Claude to build web applications.",
+      "Full-stack developer building web applications with Next.js and Node.js, using Codex and Claude for planning, debugging, and code review.",
     canonical: "https://mahmoudsalem.dev/",
     email: "mahmoudsalem3321@gmail.com",
     cvHref: "/Mahmoud_Salem_CV.pdf",
@@ -118,7 +118,7 @@ export const defaultContent: SiteContent = {
       "I build the frontend and backend of web applications, from responsive pages to the services and databases behind them.",
       "I use Codex and Claude to support planning, implementation, debugging, and code review.",
     ],
-    techList: ["Next.js", "Node.js", "React", "TypeScript", "Flutter"],
+    techList: ["Next.js", "Node.js", "React", "TypeScript", "Flutter", "API Integration"],
   },
   services: {
     heading: "Services",
@@ -139,7 +139,7 @@ export const defaultContent: SiteContent = {
         icon: "Sparkles",
         title: "AI-assisted development",
         description:
-          "Planning, debugging, and reviewing code with Codex and Claude, with hands-on validation of the final result.",
+          "Planning, debugging, and reviewing code with Codex and Claude, then testing the final result by hand.",
       },
     ],
   },
@@ -247,7 +247,7 @@ export const defaultContent: SiteContent = {
         period: "Jul 2026 – Present",
         duration: "",
         summary:
-          "Build and maintain responsive features for a SaaS workspace where agile teams plan, manage, and collaborate on their work.",
+          "Build and maintain responsive features for a SaaS workspace used by agile teams.",
         contribution:
           "Integrate interfaces built with Next.js, TypeScript, and Tailwind CSS with backend services and collaborate through GitHub and Vercel.",
       },

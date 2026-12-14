@@ -208,9 +208,9 @@ export function WorkGallery({ heading, items, cta }: Props) {
 
         <div className="work-stage">
           {items.map((item, index) => (
+            <article key={`${item.title}-${index}`} className="work-item">
             <button
               type="button"
-              key={`${item.title}-${index}`}
               ref={(node) => { cardRefs.current[index] = node; }}
               className="work-card"
               onClick={(event) => openProject(index, event.currentTarget)}
@@ -224,14 +224,17 @@ export function WorkGallery({ heading, items, cta }: Props) {
                 <span className="work-placeholder">{item.title}</span>
               )}
               <span className="work-badge" aria-hidden="true"><ArrowUpRight size={22} /></span>
-              {!animated && (
-                <span className="work-card-caption">
-                  <small>{pad(index + 1)} · {item.category}</small>
-                  <strong>{item.title}</strong>
-                  <span className="work-card-details">View details</span>
-                </span>
-              )}
             </button>
+            {!animated && (
+              <div className="work-card-info">
+                <p className="work-card-kicker">{pad(index + 1)} · {item.category}</p>
+                <h3>{item.title}</h3>
+                {item.description && <p className="work-card-description">{item.description}</p>}
+                {item.stack && <p className="work-card-stack">{item.stack}</p>}
+                {item.href && <ProjectLink href={item.href} className="work-card-link" />}
+              </div>
+            )}
+            </article>
           ))}
         </div>
 
@@ -240,6 +243,7 @@ export function WorkGallery({ heading, items, cta }: Props) {
             <span>{pad(activeIndex + 1)} / {pad(count)}</span>
             <strong>{active.title}</strong>
             <em>{active.category}</em>
+            {active.stack && <small className="work-caption-stack">{active.stack}</small>}
             <div className="work-controls">
               {count > 1 && (
                 <button type="button" className="work-step" aria-label="Previous project" aria-disabled={activeIndex === 0} onClick={() => selectProject(activeIndex - 1)}>
@@ -294,7 +298,6 @@ function ProjectLightbox({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const pressedBackdrop = useRef(false);
-  const external = item.href.startsWith("http");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -339,19 +342,34 @@ function ProjectLightbox({
             <h3 id="work-lb-title">{item.title}</h3>
             <p className="work-lb-description">{item.description}</p>
             {item.stack && <p className="work-lb-stack">{item.stack}</p>}
-            {item.href && (
-              <a
-                className="button"
-                href={item.href}
-                target={external ? "_blank" : undefined}
-                rel={external ? "noopener" : undefined}
-              >
-                Open project <ArrowUpRight size={18} aria-hidden="true" />
-              </a>
-            )}
+            {item.href && <ProjectLink href={item.href} className="button" />}
           </div>
         </div>
       </div>
     </dialog>
+  );
+}
+
+/** Says where a project link goes: its source code on GitHub or the live site. */
+function projectLinkLabel(href: string): string {
+  try {
+    const host = new URL(href).hostname.replace(/^www\./, "");
+    return host === "github.com" ? "View code on GitHub" : `Visit ${host}`;
+  } catch {
+    return "Open project";
+  }
+}
+
+function ProjectLink({ href, className }: { href: string; className: string }) {
+  const external = href.startsWith("http");
+  return (
+    <a
+      className={className}
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener" : undefined}
+    >
+      {projectLinkLabel(href)} <ArrowUpRight size={18} aria-hidden="true" />
+    </a>
   );
 }
