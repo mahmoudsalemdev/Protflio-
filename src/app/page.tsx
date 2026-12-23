@@ -128,6 +128,7 @@ export default async function Portfolio() {
 
         <WorkGallery
           heading={projects.heading}
+          intro={projects.intro}
           items={projects.items}
           cta={{ label: `${contact.heading}${contact.headingAccent}`, href: "#contact" }}
         />

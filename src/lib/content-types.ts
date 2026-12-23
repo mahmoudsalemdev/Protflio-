@@ -10,9 +10,20 @@ export type NavItem = { label: string; href: string };
 export type ServiceItem = { icon: IconName; title: string; description: string };
 export type ProjectItem = {
   title: string;
+  /** What it is, in plain words, e.g. "A system to run a small pharmacy". */
   category: string;
+  /** Where people use it, e.g. "Website" or "Mobile app". */
+  platform: string;
+  /** Technologies, shown only in the collapsed "for developers" part. */
   stack: string;
+  /** The problem it solves, written for someone who does not code. */
   description: string;
+  /** Who it is for. */
+  audience: string;
+  /** What people can do with it, one short line each. */
+  highlights: string[];
+  /** What Mahmoud did on it. */
+  role: string;
   href: string;
   theme: ThemeName;
   /** Cover image path, e.g. /work/masaq.jpg. Empty shows a typographic card. */
@@ -63,6 +74,7 @@ export type SiteContent = {
   };
   projects: {
     heading: string;
+    intro: string;
     items: ProjectItem[];
   };
   experience: {
@@ -145,83 +157,160 @@ export const defaultContent: SiteContent = {
   },
   projects: {
     heading: "Selected work",
+    intro:
+      "Real products for schools, clinics, shops and teams. Open any project to see what it does, who it helps, and try it yourself.",
     items: [
       {
         title: "Unsur",
-        category: "Interactive periodic table",
+        category: "An interactive chemistry website",
+        platform: "Website",
         stack: "Next.js · TypeScript · Express · PostgreSQL",
         description:
-          "All 118 elements in Arabic and English, with search, temperature and trend views, element compare, a molar mass calculator, a discovery timeline, and a quiz.",
+          "A modern periodic table that makes chemistry easier to learn. Instead of memorising a printed chart, students explore all 118 elements, see how they behave, and test what they know.",
+        audience: "Students, teachers and anyone curious about chemistry, in Arabic or English.",
+        highlights: [
+          "Look up any element in Arabic or English",
+          "Compare two elements side by side",
+          "See how elements change with temperature",
+          "Work out a compound's weight automatically",
+          "Test yourself with a built-in quiz",
+        ],
+        role: "Designed and built the whole website, from the screens to the data behind them.",
         href: "https://unsur.mahmoudsalem.dev",
         image: "/work/unsur.jpg",
         theme: "blue",
       },
       {
         title: "Pharmacy",
-        category: "Pharmacy management",
-        stack: "Next.js · TypeScript · Express · PostgreSQL",
+        category: "A system to run a small pharmacy",
+        platform: "Phone & web app",
+        stack: "Next.js · TypeScript · Express · PostgreSQL · PWA",
         description:
-          "A mobile-first PWA for running a small pharmacy: categorized inventory, sales that keep a price snapshot per line, customer accounts, and Arabic search that matches across spelling variants like أ/ا and ة/ه.",
+          "Everything a small pharmacy tracks day to day, on the phone in your pocket: what is on the shelves, what was sold, and which customers owe what. No more notebooks.",
+        audience: "Pharmacy owners and staff who still track stock and sales on paper.",
+        highlights: [
+          "Know how much of every medicine is left",
+          "Record a sale in seconds, with the price kept on each receipt",
+          "Keep accounts for regular customers",
+          "Find a medicine in Arabic even when it is spelled differently",
+          "Install it on a phone like a normal app",
+        ],
+        role: "Built the full system: the app the staff use and the database behind it.",
         href: "https://github.com/mahmoudsalemdev/pharmacy-frontend",
         image: "/work/pharmacy.jpg",
         theme: "teal",
       },
       {
         title: "Masaq",
-        category: "Education platform",
+        category: "An Arabic learning platform",
+        platform: "Website",
         stack: "Next.js · TypeScript · Node.js · PostgreSQL",
         description:
-          "An Arabic RTL platform for exploring courses and learning resources, with verified accounts, saved resources, and admin-managed content backed by a Node.js API.",
+          "One home for courses and study materials, designed right to left for Arabic readers. Learners browse, save what they like, and pick up where they left off.",
+        audience: "Arabic-speaking learners who want courses and resources in one place.",
+        highlights: [
+          "Browse courses and learning materials in Arabic",
+          "Sign up with a verified account",
+          "Save resources to come back to later",
+          "Admins add and update content without a developer",
+        ],
+        role: "Built the whole platform: the website and the system that runs it.",
         href: "https://github.com/MahmoudSalem322/masaq",
         image: "/work/masaq.jpg",
         theme: "sand",
       },
       {
         title: "Masar Platform",
-        category: "Institution management",
+        category: "A system to manage organisations and NGOs",
+        platform: "Web app",
         stack: "React · TypeScript · Vite",
         description:
-          "A showcase for a modular platform covering operations, employees, tasks, and reporting.",
+          "One place to run an organisation's daily work: staff, tasks, operations and reports, instead of scattered spreadsheets and group chats.",
+        audience: "Institutions and non-profits that manage teams, tasks and reporting.",
+        highlights: [
+          "Manage employees and their roles",
+          "Assign tasks and follow them up",
+          "Organise day-to-day operations",
+          "See reports at a glance",
+        ],
+        role: "Built the screens people use, as part of a development team.",
         href: "https://masartesting.vercel.app/",
         image: "/work/masar.jpg",
         theme: "blue",
       },
       {
         title: "Workflow Nets",
-        category: "Team collaboration",
+        category: "An online workspace for teams",
+        platform: "Web app",
         stack: "Next.js · TypeScript · Tailwind CSS",
         description:
-          "Frontend development for a workspace with projects, tasks, clients, invoices, chat, and video meetings.",
+          "A single workspace where a team plans projects, talks, meets on video and bills clients, without jumping between five different tools.",
+        audience: "Companies and agile teams that want projects, clients and communication in one place.",
+        highlights: [
+          "Plan projects and track tasks",
+          "Manage clients and send invoices",
+          "Chat with the team",
+          "Hold video meetings",
+        ],
+        role: "Build and improve the screens the team uses every day, as a frontend developer.",
         href: "https://www.workflownets.com/",
         image: "/work/workflow.jpg",
         theme: "violet",
       },
       {
         title: "Shifa",
-        category: "Healthcare",
+        category: "A healthcare platform",
+        platform: "Website",
         stack: "Next.js · React · JavaScript",
         description:
-          "A platform connecting patients with healthcare providers for appointments, medicine requests, donations, and prescriptions.",
+          "Connects patients with healthcare providers, so getting care takes fewer phone calls and less waiting.",
+        audience: "Patients, and the doctors, pharmacies and donors who help them.",
+        highlights: [
+          "Book appointments with healthcare providers",
+          "Request medicines",
+          "Keep prescriptions in one place",
+          "Support patients through donations",
+        ],
+        role: "Built the website's screens and the experience patients go through.",
         href: "https://github.com/MahmoudSalem322/Shifa-v1",
         image: "/work/shifa.jpg",
         theme: "teal",
       },
       {
         title: "Qabas",
-        category: "Education",
+        category: "A personal study app",
+        platform: "Android app & website",
         stack: "Flutter · Dart · Riverpod",
         description:
-          "An offline-first learning workspace for web and Android with courses, Markdown notes, reminders, and progress tracking in Arabic and English.",
+          "A study planner that keeps working without internet. Courses, notes and reminders live together, and you can see how far you have come.",
+        audience: "Students and self-learners who want to organise what they study.",
+        highlights: [
+          "Organise courses and lessons",
+          "Write neat, formatted notes",
+          "Get study reminders",
+          "Track your progress",
+          "Works offline, in Arabic and English",
+        ],
+        role: "Designed and built the app for Android and the web.",
         href: "https://github.com/MahmoudSalem322/personal_learning_os",
         image: "/work/qabas.jpg",
         theme: "blue",
       },
       {
         title: "Islamic Companion App",
-        category: "Mobile app",
+        category: "An everyday Islamic app",
+        platform: "Mobile app",
         stack: "Flutter · Dart · Drift",
         description:
-          "An Arabic offline-first app for Quran reading, tafsir, adhkar, prayer times, qibla, and reminders.",
+          "Quran, prayer times and daily adhkar in one simple Arabic app, and it keeps working without an internet connection.",
+        audience: "Muslims who want their daily worship tools in one place.",
+        highlights: [
+          "Read the Quran with tafsir",
+          "Daily adhkar",
+          "Prayer times with reminders",
+          "Find the qibla direction",
+        ],
+        role: "Designed and built the whole app.",
         href: "https://github.com/MahmoudSalem322/hadeel-app",
         image: "/work/islamic-companion.jpg",
         theme: "teal",
@@ -338,22 +427,34 @@ function serviceItems(value: unknown, fallback: ServiceItem[]): ServiceItem[] {
     : fallback;
 }
 
-function defaultImageFor(title: string): string {
-  return defaultContent.projects.items.find((item) => item.title === title)?.image ?? "";
+function defaultProject(title: string): ProjectItem | undefined {
+  return defaultContent.projects.items.find((item) => item.title === title);
 }
 
 function projectItems(value: unknown, fallback: ProjectItem[]): ProjectItem[] {
   const list = asArray(value).map(asRecord);
   return list.length > 0
-    ? list.map((item, index) => ({
-        title: str(item.title, fallback[index]?.title ?? "Project"),
-        category: str(item.category, fallback[index]?.category ?? ""),
-        stack: str(item.stack, fallback[index]?.stack ?? ""),
-        description: str(item.description, fallback[index]?.description ?? ""),
-        href: str(item.href, fallback[index]?.href ?? ""),
-        theme: theme(item.theme, fallback[index]?.theme ?? "blue"),
-        image: str(item.image, defaultImageFor(str(item.title))),
-      }))
+    ? list.map((item, index) => {
+        // Fields added later fall back to the built-in project with the same title.
+        const known = defaultProject(str(item.title));
+        const highlights = asArray(item.highlights)
+          .filter((line): line is string => typeof line === "string")
+          .map((line) => line.trim())
+          .filter(Boolean);
+        return {
+          title: str(item.title, fallback[index]?.title ?? "Project"),
+          category: str(item.category, fallback[index]?.category ?? ""),
+          platform: str(item.platform, known?.platform ?? ""),
+          stack: str(item.stack, fallback[index]?.stack ?? ""),
+          description: str(item.description, fallback[index]?.description ?? ""),
+          audience: str(item.audience, known?.audience ?? ""),
+          highlights: Array.isArray(item.highlights) ? highlights : (known?.highlights ?? []),
+          role: str(item.role, known?.role ?? ""),
+          href: str(item.href, fallback[index]?.href ?? ""),
+          theme: theme(item.theme, fallback[index]?.theme ?? "blue"),
+          image: str(item.image, known?.image ?? ""),
+        };
+      })
     : fallback;
 }
 
@@ -428,6 +529,7 @@ export function normalizeContent(value: unknown): SiteContent {
     },
     projects: {
       heading: str(projects.heading, base.projects.heading),
+      intro: str(projects.intro, base.projects.intro),
       items: projectItems(projects.items, base.projects.items),
     },
     experience: {

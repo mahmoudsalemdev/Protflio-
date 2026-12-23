@@ -61,6 +61,8 @@ type FieldDef<T> = {
   multiline?: boolean;
   options?: readonly string[];
   placeholder?: string;
+  /** The value is a list of strings, edited one per line. */
+  lines?: boolean;
 };
 
 function TextField({
@@ -134,8 +136,10 @@ function ObjectEditor<T extends object>({
   return (
     <div className="admin-fields">
       {fields.map((field) => {
-        const current = typeof value[field.key] === "string" ? (value[field.key] as string) : "";
-        const change = (next: string) => onChange({ ...value, [field.key]: next } as T);
+        const raw = value[field.key];
+        const current = field.lines && Array.isArray(raw) ? raw.join("\n") : typeof raw === "string" ? raw : "";
+        const change = (next: string) =>
+          onChange({ ...value, [field.key]: field.lines ? next.split("\n") : next } as T);
         return field.options ? (
           <SelectField
             key={String(field.key)}
@@ -149,7 +153,7 @@ function ObjectEditor<T extends object>({
             key={String(field.key)}
             label={field.label}
             value={current}
-            multiline={field.multiline}
+            multiline={field.multiline || field.lines}
             placeholder={field.placeholder}
             onChange={change}
           />
@@ -468,26 +472,38 @@ export default function AdminDashboard({ initialContent }: { initialContent: Sit
             <p className="admin-muted">Add, edit, reorder, or remove portfolio projects. Changes appear on the site after saving.</p>
             <ObjectEditor
               value={content.projects}
-              fields={[{ key: "heading", label: "Section heading" }]}
+              fields={[
+                { key: "heading", label: "Section heading" },
+                { key: "intro", label: "Intro under the heading", multiline: true },
+              ]}
               onChange={(projects) => update("projects", projects)}
             />
+            <p className="admin-muted">Write for clients, not developers: say what each project does and who it helps. The stack only shows under “For developers”.</p>
             <ListEditor<ProjectItem>
               title="Project cards"
               items={content.projects.items}
               fields={[
-                { key: "title", label: "Title" },
-                { key: "category", label: "Category" },
-                { key: "stack", label: "Stack" },
-                { key: "description", label: "Description", multiline: true },
-                { key: "href", label: "Link" },
+                { key: "title", label: "Name" },
+                { key: "category", label: "What it is (e.g. A system to run a small pharmacy)" },
+                { key: "platform", label: "Where it runs (e.g. Website, Mobile app)" },
+                { key: "description", label: "The problem it solves", multiline: true },
+                { key: "audience", label: "Who it’s for" },
+                { key: "highlights", label: "What people can do with it (one per line)", lines: true },
+                { key: "role", label: "My part" },
+                { key: "stack", label: "Technologies (for developers)" },
+                { key: "href", label: "Link (live site or GitHub)" },
                 { key: "image", label: "Cover image (e.g. /work/masaq.jpg)" },
                 { key: "theme", label: "Theme", options: themeOptions },
               ]}
               empty={{
                 title: "New project",
                 category: "",
+                platform: "Website",
                 stack: "",
                 description: "",
+                audience: "",
+                highlights: [],
+                role: "",
                 href: "",
                 theme: "blue",
                 image: "",

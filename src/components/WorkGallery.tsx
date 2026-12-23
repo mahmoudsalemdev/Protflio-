@@ -1,12 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import Image from "next/image";
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  AppWindow,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Globe,
+  MessageCircle,
+  Smartphone,
+  Users,
+  Wrench,
+  X,
+} from "lucide-react";
 import type { ProjectItem } from "@/lib/content-types";
 
 type Props = {
   heading: string;
+  intro: string;
   items: ProjectItem[];
   cta: { label: string; href: string };
 };
@@ -45,13 +59,14 @@ const staticGallery = () => false;
  * cards dissolve and a call to action takes the stage. A card opens the
  * project in a lightbox.
  */
-export function WorkGallery({ heading, items, cta }: Props) {
+export function WorkGallery({ heading, intro, items, cta }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const seekRef = useRef<number | null>(null);
+  const contactAfterClose = useRef(false);
   const [focus, setFocus] = useState(0);
   const [ended, setEnded] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
@@ -180,6 +195,15 @@ export function WorkGallery({ heading, items, cta }: Props) {
 
   function closeProject() {
     setOpen(null);
+    if (contactAfterClose.current) {
+      contactAfterClose.current = false;
+      // Wait for the lightbox to unmount and give the page its scroll back.
+      setTimeout(() => {
+        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+        history.replaceState(null, "", "#contact");
+      }, 50);
+      return;
+    }
     const opener = openerRef.current;
     opener?.focus({ preventScroll: true });
     if (document.activeElement !== opener) {
@@ -199,7 +223,10 @@ export function WorkGallery({ heading, items, cta }: Props) {
     >
       <div className="work-pin">
         <header className="shell work-header">
-          <h2 id="projects-title">{heading}<span>.</span></h2>
+          <div className="work-heading">
+            <h2 id="projects-title">{heading}<span>.</span></h2>
+            {intro && <p className="work-intro">{intro}</p>}
+          </div>
           <p className="work-meta">
             <span>{pad(count)} projects</span>
             {animated && <span>Scroll to explore</span>}
@@ -214,7 +241,7 @@ export function WorkGallery({ heading, items, cta }: Props) {
               ref={(node) => { cardRefs.current[index] = node; }}
               className="work-card"
               onClick={(event) => openProject(index, event.currentTarget)}
-              aria-label={`View details for ${item.title}`}
+              aria-label={`See what ${item.title} does`}
               aria-haspopup="dialog"
               tabIndex={animated ? -1 : undefined}
             >
@@ -224,14 +251,22 @@ export function WorkGallery({ heading, items, cta }: Props) {
                 <span className="work-placeholder">{item.title}</span>
               )}
               <span className="work-badge" aria-hidden="true"><ArrowUpRight size={22} /></span>
+              {!animated && <span className="work-card-tags"><ProjectTags item={item} /></span>}
             </button>
             {!animated && (
               <div className="work-card-info">
-                <p className="work-card-kicker">{pad(index + 1)} · {item.category}</p>
+                <p className="work-card-kicker">{pad(index + 1)}</p>
                 <h3>{item.title}</h3>
+                {item.category && <p className="work-card-what">{item.category}</p>}
                 {item.description && <p className="work-card-description">{item.description}</p>}
-                {item.stack && <p className="work-card-stack">{item.stack}</p>}
-                {item.href && <ProjectLink href={item.href} className="work-card-link" />}
+                <button
+                  type="button"
+                  className="work-card-more"
+                  aria-haspopup="dialog"
+                  onClick={(event) => openProject(index, event.currentTarget)}
+                >
+                  See what it does <ArrowUpRight size={17} aria-hidden="true" />
+                </button>
               </div>
             )}
             </article>
@@ -243,15 +278,15 @@ export function WorkGallery({ heading, items, cta }: Props) {
             <span>{pad(activeIndex + 1)} / {pad(count)}</span>
             <strong>{active.title}</strong>
             <em>{active.category}</em>
-            {active.stack && <small className="work-caption-stack">{active.stack}</small>}
+            <span className="work-caption-tags"><ProjectTags item={active} /></span>
             <div className="work-controls">
               {count > 1 && (
                 <button type="button" className="work-step" aria-label="Previous project" aria-disabled={activeIndex === 0} onClick={() => selectProject(activeIndex - 1)}>
                   <ChevronLeft size={20} aria-hidden="true" />
                 </button>
               )}
-              <button type="button" className="button work-details" ref={detailsRef} aria-label={`View details for ${active.title}`} aria-haspopup="dialog" onClick={(event) => openProject(activeIndex, event.currentTarget)}>
-                View details <ArrowUpRight size={18} aria-hidden="true" />
+              <button type="button" className="button work-details" ref={detailsRef} aria-label={`See what ${active.title} does`} aria-haspopup="dialog" onClick={(event) => openProject(activeIndex, event.currentTarget)}>
+                See what it does <ArrowUpRight size={18} aria-hidden="true" />
               </button>
               {count > 1 && (
                 <button type="button" className="work-step" aria-label="Next project" aria-disabled={activeIndex === count - 1} onClick={() => selectProject(activeIndex + 1)}>
@@ -278,6 +313,7 @@ export function WorkGallery({ heading, items, cta }: Props) {
           index={open}
           count={count}
           onClose={closeProject}
+          onContact={() => { contactAfterClose.current = true; }}
         />
       )}
     </section>
@@ -289,15 +325,27 @@ function ProjectLightbox({
   index,
   count,
   onClose,
+  onContact,
 }: {
   item: ProjectItem;
   index: number;
   count: number;
   onClose: () => void;
+  onContact: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const pressedBackdrop = useRef(false);
+  const closed = useRef(false);
+
+  // Closes the dialog and tells the gallery once, whether or not the browser fires "close".
+  const dismiss = () => {
+    if (closed.current) return;
+    closed.current = true;
+    if (dialogRef.current?.open) dialogRef.current.close();
+    onClose();
+  };
+  const live = isLiveSite(item.href);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -314,35 +362,99 @@ function ProjectLightbox({
     };
   }, []);
 
+  const askForDemo = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    onContact();
+    dismiss();
+  };
+
   return (
     <dialog
       ref={dialogRef}
       className="work-lb"
       aria-labelledby="work-lb-title"
-      onClose={onClose}
+      onClose={dismiss}
       onPointerDown={(event) => { pressedBackdrop.current = event.target === event.currentTarget; }}
       onClick={(event) => {
-        if (pressedBackdrop.current && event.target === event.currentTarget) event.currentTarget.close();
+        if (pressedBackdrop.current && event.target === event.currentTarget) dismiss();
       }}
     >
       <div className="work-lb-panel">
-        <button ref={closeRef} type="button" className="work-lb-close" onClick={() => dialogRef.current?.close()} aria-label="Close project details">
+        <button ref={closeRef} type="button" className="work-lb-close" onClick={dismiss} aria-label="Close project details">
           <X size={20} aria-hidden="true" />
         </button>
         <div className="work-lb-content">
           <div className="work-lb-media">
             {item.image ? (
-              <Image src={item.image} alt={`${item.title} — ${item.category}`} width={1600} height={1200} sizes="(max-width: 900px) 92vw, 60vw" />
+              <Image src={item.image} alt={`Screenshot of ${item.title}`} width={1600} height={1200} sizes="(max-width: 900px) 92vw, 60vw" />
             ) : (
               <span className="work-placeholder">{item.title}</span>
             )}
           </div>
           <div className="work-lb-body">
-            <p className="work-index"><span>{pad(index + 1)} / {pad(count)}</span>{item.category}</p>
-            <h3 id="work-lb-title">{item.title}</h3>
-            <p className="work-lb-description">{item.description}</p>
-            {item.stack && <p className="work-lb-stack">{item.stack}</p>}
-            {item.href && <ProjectLink href={item.href} className="button" />}
+            <p className="work-index">Project {pad(index + 1)} of {pad(count)}</p>
+            <div className="work-lb-title">
+              <h3 id="work-lb-title">{item.title}</h3>
+              {item.category && <p className="work-lb-what">{item.category}</p>}
+            </div>
+            <div className="work-tags"><ProjectTags item={item} /></div>
+            {item.description && <p className="work-lb-description">{item.description}</p>}
+
+            {(item.audience || item.role) && (
+              <dl className="work-facts">
+                {item.audience && (
+                  <div>
+                    <dt><Users size={16} aria-hidden="true" /> Who it’s for</dt>
+                    <dd>{item.audience}</dd>
+                  </div>
+                )}
+                {item.role && (
+                  <div>
+                    <dt><Wrench size={16} aria-hidden="true" /> My part</dt>
+                    <dd>{item.role}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {item.highlights.length > 0 && (
+              <section className="work-can" aria-labelledby="work-can-title">
+                <h4 id="work-can-title">What you can do with it</h4>
+                <ul>
+                  {item.highlights.map((line, i) => (
+                    <li key={i}><span aria-hidden="true"><Check size={14} strokeWidth={3} /></span>{line}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <div className="work-lb-actions">
+              {live ? (
+                <a className="button" href={item.href} target="_blank" rel="noopener">
+                  Try it live <ArrowUpRight size={18} aria-hidden="true" />
+                </a>
+              ) : (
+                <a className="button" href="#contact" onClick={askForDemo}>
+                  Ask me for a demo <MessageCircle size={18} aria-hidden="true" />
+                </a>
+              )}
+              {live ? (
+                <a className="text-link" href="#contact" onClick={askForDemo}>
+                  Want something like this? <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ) : (
+                item.href && <ProjectLink href={item.href} className="text-link" />
+              )}
+            </div>
+
+            {item.stack && (
+              <details className="work-tech">
+                <summary>For developers: how it’s built <ChevronDown size={16} aria-hidden="true" /></summary>
+                <ul>
+                  {item.stack.split(/\s*[·,|]\s*/).filter(Boolean).map((tech) => <li key={tech}>{tech}</li>)}
+                </ul>
+              </details>
+            )}
           </div>
         </div>
       </div>
@@ -350,11 +462,40 @@ function ProjectLightbox({
   );
 }
 
+const isGitHub = (href: string) => {
+  try {
+    return new URL(href).hostname.replace(/^www\./, "") === "github.com";
+  } catch {
+    return false;
+  }
+};
+
+/** A link a visitor can open and use, as opposed to source code. */
+const isLiveSite = (href: string) => href.startsWith("http") && !isGitHub(href);
+
+function PlatformIcon({ platform }: { platform: string }) {
+  if (/mobile|android|phone|ios/i.test(platform)) return <Smartphone size={14} aria-hidden="true" />;
+  if (/app/i.test(platform)) return <AppWindow size={14} aria-hidden="true" />;
+  return <Globe size={14} aria-hidden="true" />;
+}
+
+/** Plain-language tags: where it runs, and whether it can be tried right now. */
+function ProjectTags({ item }: { item: ProjectItem }) {
+  return (
+    <>
+      {item.platform && (
+        <span className="work-tag"><PlatformIcon platform={item.platform} />{item.platform}</span>
+      )}
+      {isLiveSite(item.href) && <span className="work-tag is-live"><i aria-hidden="true" />Live</span>}
+    </>
+  );
+}
+
 /** Says where a project link goes: its source code on GitHub or the live site. */
 function projectLinkLabel(href: string): string {
+  if (isGitHub(href)) return "Source code on GitHub";
   try {
-    const host = new URL(href).hostname.replace(/^www\./, "");
-    return host === "github.com" ? "View code on GitHub" : `Visit ${host}`;
+    return `Visit ${new URL(href).hostname.replace(/^www\./, "")}`;
   } catch {
     return "Open project";
   }
@@ -369,7 +510,7 @@ function ProjectLink({ href, className }: { href: string; className: string }) {
       target={external ? "_blank" : undefined}
       rel={external ? "noopener" : undefined}
     >
-      {projectLinkLabel(href)} <ArrowUpRight size={18} aria-hidden="true" />
+      {projectLinkLabel(href)} <ArrowUpRight size={16} aria-hidden="true" />
     </a>
   );
 }
