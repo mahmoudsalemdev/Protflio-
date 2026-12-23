@@ -75,6 +75,8 @@ export type SiteContent = {
   projects: {
     heading: string;
     intro: string;
+    /** Content version, so saved content from before a rewrite can be upgraded. */
+    version: number;
     items: ProjectItem[];
   };
   experience: {
@@ -91,6 +93,9 @@ export type SiteContent = {
     socials: SocialItem[];
   };
 };
+
+/** Bump when the built-in projects change in a way saved content should pick up. */
+export const PROJECTS_VERSION = 2;
 
 export const defaultContent: SiteContent = {
   site: {
@@ -157,6 +162,7 @@ export const defaultContent: SiteContent = {
   },
   projects: {
     heading: "Selected work",
+    version: PROJECTS_VERSION,
     intro:
       "Real products for schools, clinics, shops and teams. Open any project to see what it does, who it helps, and try it yourself.",
     items: [
@@ -431,6 +437,77 @@ function defaultProject(title: string): ProjectItem | undefined {
   return defaultContent.projects.items.find((item) => item.title === title);
 }
 
+/**
+ * Project wording used before version 2. Saved content that still has it word
+ * for word was never edited, so it gets the client-friendly wording instead.
+ */
+const LEGACY_PROJECT_TEXT: Record<string, { category: string; description: string }> = {
+  "Unsur": {
+    category: "Interactive periodic table",
+    description:
+      "All 118 elements in Arabic and English, with search, temperature and trend views, element compare, a molar mass calculator, a discovery timeline, and a quiz.",
+  },
+  "Pharmacy": {
+    category: "Pharmacy management",
+    description:
+      "A mobile-first PWA for running a small pharmacy: categorized inventory, sales that keep a price snapshot per line, customer accounts, and Arabic search that matches across spelling variants like أ/ا and ة/ه.",
+  },
+  "Masaq": {
+    category: "Education platform",
+    description:
+      "An Arabic RTL platform for exploring courses and learning resources, with verified accounts, saved resources, and admin-managed content backed by a Node.js API.",
+  },
+  "Masar Platform": {
+    category: "Institution management",
+    description:
+      "A showcase for a modular platform covering operations, employees, tasks, and reporting.",
+  },
+  "Workflow Nets": {
+    category: "Team collaboration",
+    description:
+      "Frontend development for a workspace with projects, tasks, clients, invoices, chat, and video meetings.",
+  },
+  "Shifa": {
+    category: "Healthcare",
+    description:
+      "A platform connecting patients with healthcare providers for appointments, medicine requests, donations, and prescriptions.",
+  },
+  "Qabas": {
+    category: "Education",
+    description:
+      "An offline-first learning workspace for web and Android with courses, Markdown notes, reminders, and progress tracking in Arabic and English.",
+  },
+  "Islamic Companion App": {
+    category: "Mobile app",
+    description:
+      "An Arabic offline-first app for Quran reading, tafsir, adhkar, prayer times, qibla, and reminders.",
+  },
+};
+
+/**
+ * Brings projects saved before version 2 up to date: untouched old wording is
+ * replaced, and built-in projects the save never had (like Unsur) are added in
+ * their usual place. Anything edited by hand is kept as it is.
+ */
+function upgradeLegacyProjects(items: ProjectItem[]): ProjectItem[] {
+  const upgraded = items.map((item) => {
+    const legacy = LEGACY_PROJECT_TEXT[item.title];
+    const current = defaultProject(item.title);
+    if (!legacy || !current) return item;
+    return {
+      ...item,
+      category: item.category === legacy.category ? current.category : item.category,
+      description: item.description === legacy.description ? current.description : item.description,
+    };
+  });
+  defaultContent.projects.items.forEach((project, index) => {
+    if (!upgraded.some((item) => item.title === project.title)) {
+      upgraded.splice(Math.min(index, upgraded.length), 0, project);
+    }
+  });
+  return upgraded;
+}
+
 function projectItems(value: unknown, fallback: ProjectItem[]): ProjectItem[] {
   const list = asArray(value).map(asRecord);
   return list.length > 0
@@ -483,6 +560,10 @@ function socialItems(value: unknown, fallback: SocialItem[]): SocialItem[] {
     : fallback;
 }
 
+function savedProjectsVersion(projects: Record<string, unknown>): number {
+  return typeof projects.version === "number" ? projects.version : 1;
+}
+
 export function normalizeContent(value: unknown): SiteContent {
   const input = asRecord(value);
   const site = asRecord(input.site);
@@ -530,7 +611,10 @@ export function normalizeContent(value: unknown): SiteContent {
     projects: {
       heading: str(projects.heading, base.projects.heading),
       intro: str(projects.intro, base.projects.intro),
-      items: projectItems(projects.items, base.projects.items),
+      version: PROJECTS_VERSION,
+      items: savedProjectsVersion(projects) < 2 && asArray(projects.items).length > 0
+        ? upgradeLegacyProjects(projectItems(projects.items, base.projects.items))
+        : projectItems(projects.items, base.projects.items),
     },
     experience: {
       heading: str(experience.heading, base.experience.heading),
